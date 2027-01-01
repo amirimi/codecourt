@@ -16,6 +16,7 @@ DIFF_CHARACTERS = 9000
 TEST_CHARACTERS = 3000
 WORDS_CHARACTERS = 2500
 COMMENT_CHARACTERS = 1200
+THREAD_CHARACTERS = 4000
 COMMENTS = 12
 
 
@@ -71,8 +72,8 @@ def chosen(comments: tuple[Comment, ...], pull: ClosedPull) -> tuple[Comment, ..
     return tuple(comment for comment in comments if comment in ranked)
 
 
-def discussion(comments: tuple[Comment, ...], pull: ClosedPull) -> str:
-    return "\n\n".join(f"[{role(comment, pull)}] {cut(visible(comment.text), COMMENT_CHARACTERS)}" for comment in chosen(comments, pull) if visible(comment.text))
+def discussion(comments: tuple[Comment, ...], pull: ClosedPull, limit: int) -> str:
+    return "\n\n".join(f"[{role(comment, pull)}] {cut(visible(comment.text), limit)}" for comment in chosen(comments, pull) if visible(comment.text))
 
 
 def change(evidence: Evidence, name: str, number: int, changed: Changed) -> list[str]:
@@ -87,7 +88,7 @@ def change(evidence: Evidence, name: str, number: int, changed: Changed) -> list
         parts.append(section(f"{name}: its tests", tests))
     if changed.others:
         parts.append(section(f"{name}: other files it changed", "\n".join(changed.others)))
-    said = discussion(evidence.comments(number), pull)
+    said = discussion(evidence.comments(number), pull, COMMENT_CHARACTERS)
     if said:
         parts.append(section(f"{name}: what people wrote", said))
     return parts
@@ -129,7 +130,7 @@ def reviewed(piece: ReviewedPiece, evidence: Evidence) -> list[str]:
     return [
         section("The change: what its author wrote", words(pull.title, pull.body)),
         section("The file as the reviewer saw it", diffs((proposed,), DIFF_CHARACTERS)),
-        section("The review comment", discussion(evidence.thread(piece.pull, (piece.url,)), pull)),
+        section("The review comment", discussion(evidence.thread(piece.pull, (piece.url,)), pull, THREAD_CHARACTERS)),
         section("What changed in that file before the merge", diffs((evidence.between(piece.reviewed_commit, piece.merge_commit, path),), DIFF_CHARACTERS)),
         section("Tests that failed when the comment was written and pass as merged", "\n".join(row.test for row in piece.rows)),
     ]
@@ -146,7 +147,7 @@ def spoken(piece: SpokenPiece, evidence: Evidence) -> list[str]:
             return [
                 section("The change: what its author wrote", words(pull.title, pull.body)),
                 section("The file when the debate began", diffs((evidence.between(evidence.before(merged), piece.commit, path),), DIFF_CHARACTERS)),
-                section("The debate, on one line of it", discussion(evidence.thread(piece.pull, piece.comments), pull)),
+                section("The debate, on one line of it", discussion(evidence.thread(piece.pull, piece.comments), pull, THREAD_CHARACTERS)),
                 section("What changed in that file before the merge", diffs((evidence.between(piece.commit, merged, path),), DIFF_CHARACTERS)),
             ]
         case _:

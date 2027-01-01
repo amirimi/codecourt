@@ -787,7 +787,7 @@ The judge replies in a fixed order, so it finds its evidence before it answers: 
 | `not_worth_it` | The judge answered `leave` |
 | `unsure` | The judge answered `unsure`, or answered `take` without the call, the deciding fact or the lesson |
 
-The judge decides nothing until it is measured. `judges/worth-gold.yaml` holds pieces labelled before the judge read them, and none of them is an example. The owner labels a share of them with `curator label`, which never shows the label already there, and the owner's answer counts. `curator measure` then asks the judge about each piece once. The judge qualifies when it keeps and drops at least the shares `policy.yaml` sets and the owner's share is labelled. Changing the prompt, an example or the model changes the judge's version, and a new version has to be measured again.
+The judge decides nothing until it is measured. `judges/worth-gold.yaml` holds pieces labelled before the judge read them, and none of them is an example. The owner labels a share of them with `curator label`, which never shows the label already there, and the owner's answer counts. `curator measure` then asks the judge about each piece once. The judge qualifies when it keeps and drops at least the shares `policy.yaml` sets and the owner's share is labelled. Changing the prompt, an example, the model or how a page is laid out changes the judge's version, and a new version has to be measured again.
 
 ### The figures
 

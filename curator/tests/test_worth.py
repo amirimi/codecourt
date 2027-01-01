@@ -54,7 +54,7 @@ def test_a_piece_is_taken_only_on_a_full_answer_with_evidence(changed, dropped):
 
 def test_the_judge_asks_once_and_shows_the_rules_the_examples_and_the_page():
     model = Scripted(TAKEN)
-    judge = WorthJudge(model=model, model_id="m", rules=worth_rules(worth_examples()))
+    judge = WorthJudge(model=model, model_id="m", rules=worth_rules(worth_examples()), page_source="page")
     found = judge.judge("2-corrects-1", PAGE)
     assert (found.key, found.dropped, found.judge) == ("2-corrects-1", None, judge.version())
     assert len(model.asked) == 1
@@ -62,9 +62,9 @@ def test_the_judge_asks_once_and_shows_the_rules_the_examples_and_the_page():
     assert all(example.shown in model.asked[0].system for example in worth_examples())
 
 
-def test_a_new_prompt_example_or_model_is_a_new_version():
-    first = WorthJudge(model=Scripted(TAKEN), model_id="m", rules="rules")
-    assert len({first.version(), WorthJudge(first.model, "n", "rules").version(), WorthJudge(first.model, "m", "others").version()}) == 3
+def test_a_new_prompt_example_model_or_page_is_a_new_version():
+    first = WorthJudge(model=Scripted(TAKEN), model_id="m", rules="rules", page_source="page")
+    assert len({first.version(), *(WorthJudge(first.model, *parts).version() for parts in (("n", "rules", "page"), ("m", "others", "page"), ("m", "rules", "another")))}) == 4
 
 
 def test_the_examples_teach_both_answers_from_evidence_they_show():
@@ -130,7 +130,7 @@ def test_the_owner_is_asked_until_the_answer_is_known():
 
 
 def test_only_the_measured_version_may_judge(tmp_path):
-    store, judge = FileStore(tmp_path), WorthJudge(model=Scripted(TAKEN), model_id="m", rules="rules")
+    store, judge = FileStore(tmp_path), WorthJudge(model=Scripted(TAKEN), model_id="m", rules="rules", page_source="page")
     policy, _ = policy_and_profile("psf-requests")
     with pytest.raises(CommandStopped, match="has not met its bar"):
         refuse_unqualified(store, policy, judge)

@@ -112,3 +112,13 @@ def test_a_long_text_is_cut_at_a_line_and_says_so():
 
 def test_quoted_lines_and_hidden_comments_are_not_the_writer_s_words():
     assert own_words("<!-- a template -->\n> quoted words here\nmy own words") == 3
+
+
+def test_a_debated_reason_is_shown_further_than_a_passing_comment():
+    long = "\n".join(["A reason that takes some explaining."] * 60)
+    thread = tuple(on_line(comment(number, 2, author, "NONE", long), "first", 1) for number, author in enumerate(("ada", "grace", "ada", "grace"), start=1))
+    held = evidence({"base": OLD, "first": NEW, "second": OLD}, (comment(9, 9, "grace", "MEMBER", long),))
+    held = Evidence(**{**vars(held), "remarks": {2: thread}})
+    debate = SpokenPiece(piece="debate", pull=2, commit="first", functions=("pkg/mod.py::strip",), comments=tuple(item.comment.url for item in thread))
+    assert long in page(debate, held)
+    assert "more lines not shown]" in page(turned_down(9), held)

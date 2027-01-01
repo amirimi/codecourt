@@ -40,15 +40,22 @@ def worth_rules(examples: tuple[WorthExample, ...]) -> str:
     return "\n\n".join([template(STAGE).strip(), *(example_block(example) for example in examples)])
 
 
+def page_source() -> str:
+    """The code that lays out a page, which decides what the judge is shown."""
+    return files("curator").joinpath("services", "pages.py").read_text()
+
+
 @dataclass(frozen=True)
 class WorthJudge:
     model: Model
     model_id: str
     rules: str
+    page_source: str
 
     def version(self) -> str:
-        """Changes with the prompt, the examples or the model, and each change has to be measured again."""
-        return hashlib.sha256(json.dumps([self.model_id, self.rules]).encode()).hexdigest()[:12]
+        """Changes with the prompt, the examples, the model or how a page is built, and each change has to be measured
+        again."""
+        return hashlib.sha256(json.dumps([self.model_id, self.rules, self.page_source]).encode()).hexdigest()[:12]
 
     def judge(self, key: str, page: str) -> Judged:
         request = ModelRequest(stage=STAGE, system=self.rules, content=f"<page>\n{page}\n</page>", tail="", cached=False, block=STAGE, max_tokens=REPLY_TOKENS, seconds=REPLY_SECONDS)

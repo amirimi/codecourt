@@ -19,7 +19,7 @@ from curator.domain.policy import Policy
 from curator.domain.screening import Screened
 from curator.domain.worth import MODEL_DROPS, Judged
 from curator.services.ports import ModelFailed, ModelLimited
-from curator.services.worth import WorthJudge, worth_examples, worth_gold, worth_rules
+from curator.services.worth import WorthJudge, page_source, worth_examples, worth_gold, worth_rules
 
 RUN = "worth"
 AT_ONCE = 3
@@ -55,7 +55,7 @@ def gold_pages(store: FileStore, policy: Policy, gold: tuple[GoldPiece, ...]) ->
 
 def worth_judge(store: FileStore, policy: Policy, arguments: argparse.Namespace) -> WorthJudge:
     model = recorded_model(store, policy, RUN, live_model(policy, arguments.via))
-    return WorthJudge(model=model, model_id=policy.model.id, rules=worth_rules(worth_examples()))
+    return WorthJudge(model=model, model_id=policy.model.id, rules=worth_rules(worth_examples()), page_source=page_source())
 
 
 def judged_all(judge: WorthJudge, asked: tuple[Asked, ...]) -> tuple[Judged | None, ...]:
