@@ -147,6 +147,14 @@ class ScanPolicy(Frozen):
     enough: int
 
 
+class WorthPolicy(Frozen):
+    """The bar the Worth judge has to meet before it decides anything: the share of good pieces it keeps, and of pieces
+    with nothing to teach it drops."""
+
+    keeps: float
+    drops: float
+
+
 class DeliveryPolicy(Frozen):
     """Where `curator deliver` opens its pull request, and how many challenges one carries."""
 
@@ -172,6 +180,7 @@ class Policy(Frozen):
     lineage: LineagePolicy
     search: SearchPolicy
     scan: ScanPolicy
+    worth: WorthPolicy
     delivery: DeliveryPolicy
 
     def enabled(self, family: str) -> bool:

@@ -28,6 +28,7 @@ from curator.commands.screen import run_screen
 from curator.commands.search import run_search
 from curator.commands.status import run_status
 from curator.commands.wiring import HOME_VARIABLE, CommandStopped
+from curator.commands.worth import run_judge, run_label, run_measure
 from curator.domain.contracts import Subscription
 
 INTERRUPTED = 130
@@ -82,6 +83,12 @@ def parser() -> argparse.ArgumentParser:
     screening = actions.add_parser("screen", help="Drop the pieces of an archived repository that teach nothing, by the rules that need no model.")
     screening.add_argument("profile")
     screening.add_argument("--show", default=None, metavar="PIECE", help="Print this piece's page and change nothing.")
+    actions.add_parser("label", help="Show the owner each gold piece they have not labelled, and record take or leave.")
+    measuring = actions.add_parser("measure", help="Ask the Worth judge about every gold piece and check its answers against the bar in policy.yaml.")
+    via_argument(measuring)
+    judging = actions.add_parser("judge", help="Ask the qualified Worth judge about each piece the screen left.")
+    judging.add_argument("profile")
+    via_argument(judging)
     actions.add_parser("figures", help="Count the store's results into the file the Curator dashboard is drawn from.")
     delivering = actions.add_parser("deliver", help="Open one pull request with the built challenges not yet delivered, for the owner to merge, edit or close.")
     delivering.add_argument("--tree", type=Path, required=True, help="The fixture directory builds wrote the cases into.")
@@ -136,6 +143,12 @@ def main(argv: list[str]) -> int:
                 return run_archive(arguments)
             case "screen":
                 return run_screen(arguments)
+            case "label":
+                return run_label(arguments)
+            case "measure":
+                return run_measure(arguments)
+            case "judge":
+                return run_judge(arguments)
             case "figures":
                 return run_figures(arguments)
             case "deliver":
