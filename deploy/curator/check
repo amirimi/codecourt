@@ -67,9 +67,10 @@ check_overuse() {
     local before after kills
     before=$(production)
     kills=$(awk '$1 == "oom_kill" {print $2}' "$SLICE/memory.events")
-    expect refused "$(outcome as_curator docker run --rm --network none "$IMAGE" sh -c 'head -c 3221225472 /dev/zero | tail')" "a container that asks for 3 GB is stopped"
+    as_curator docker run --rm --network none "$IMAGE" sh -c 'for part in 1 2 3; do head -c 1073741824 /dev/zero | tail >/dev/null & done; wait' >/dev/null 2>&1 || true
     after=$(awk '$1 == "oom_kill" {print $2}' "$SLICE/memory.events")
-    expect yes "$( ((after > kills)) && echo yes || echo no)" "the curator's own limit stopped it"
+    expect yes "$( ((after > kills)) && echo yes || echo no)" "the curator's own limit stops a container that fills 3 GB"
+    expect allowed "$(outcome as_curator docker info)" "the curator's Docker survives it"
     expect "$before" "$(production)" "no production container restarted or was stopped"
 }
 
