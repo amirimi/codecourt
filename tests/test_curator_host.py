@@ -41,3 +41,10 @@ def test_the_disk_in_the_docs_is_the_disk_that_is_made(folder, pytestconfig):
     size = re.search(r"^readonly DISK_SIZE=(\d+)G$", (folder / "install").read_text(), re.MULTILINE)
     assert size is not None
     assert f"| Disk | {size.group(1)} GB for" in (pytestconfig.rootpath / "docs" / "deploy.md").read_text()
+
+
+def test_the_curator_s_figures_folder_is_the_one_node_exporter_reads_and_the_check_tries(folder, pytestconfig):
+    made = re.search(r"^readonly FIGURES=(/var/lib/codecourt-figures)/(\w+)$", (folder / "install").read_text(), re.MULTILINE)
+    assert made is not None
+    assert f"--collector.textfile.directory=/figures/{made.group(2)}\n" in (pytestconfig.rootpath / "compose.yaml").read_text()
+    assert f"touch {made.group(1)}/{made.group(2)}/" in (folder / "check").read_text()

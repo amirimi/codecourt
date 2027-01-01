@@ -380,6 +380,7 @@ services:
       - --collector.filesystem.mount-points-include=^/figures$$
       - --collector.textfile
       - --collector.textfile.directory=/figures
+      - --collector.textfile.directory=/figures/curator
     volumes:
       - ${CODECOURT_FIGURES:-/var/lib/codecourt-figures}:/figures:ro
     read_only: true

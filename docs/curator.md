@@ -128,6 +128,7 @@ A command that spends or delivers writes a run manifest to the store, which `cur
 | `curator search --repository <owner/name> --branch <branch> --package-root <dir> --test-root <dir> --language python --since 2019-01-01` | Searches a repository with no profile yet the same way. `--language go` reads a Go repository, to see whether a profile is worth writing. `--package-root` and `--test-root` may repeat, so a package that moved under `src/` can name both its roots |
 | `curator scan <profile>` | Settles every pull request the repository merged or closed since `policy.yaml`'s date, as [the scan](#the-scan) describes, and writes each one's outcome, each link and each piece to the store. A stopped scan resumes where it was. `--replay` answers from the store |
 | `curator archive <profile> --delete-clone` | Packs a scanned repository into [an archive](#the-archive) and checks that the archive alone gives the whole scan back. With `--delete-clone` it then deletes the clone, its test environments and the package cache |
+| `curator figures` | Counts the store's results into [the figures](#the-figures) behind the Curator dashboard and prints the file's path. `curator scan` and `curator archive` do the same at every step |
 | `curator build <profile> <path>::<function> --tree <fixtures> --codecourt <checkout>` | Builds each behaviour change of one function that has a consequence, from the store alone, and writes the cases that pass every gate into the fixture tree. Given a pair as `curator search` prints it, the build tables only the pair's two merge commits and builds only the correction |
 | `curator build <profile> <path>::<function> --tree <fixtures> --codecourt <checkout> --live --spend <dollars>` | The same build reading GitHub, running Docker and calling the model, which may cost at most `--spend` US dollars, 3 by default |
 | `curator run <profile> --tree <fixtures> --codecourt <checkout> --spend <dollars>` | The development run: searches the profile's corrected pairs, then tables and builds them live, most direct link first, until the spend is used up |
@@ -755,6 +756,20 @@ Three more kinds of piece rest on what people wrote:
 An archive that fails step 3 is packed once more. If it fails again, the command names what is missing and keeps the clone. Nothing replaces an earlier archive until the new one passes.
 
 `--delete-clone` then deletes the repository's clone, the test environments its scan used and the package cache. Every repository shares that cache, so the flag is meant for a machine that holds one repository at a time.
+
+### The figures
+
+The **Curator** dashboard in Grafana shows which step each repository is in and what each step read, kept and dropped. `curator scan` and `curator archive` feed it in three steps:
+
+1. They add a line to `steps.jsonl`, beside the scan's results, when a step starts, ends, stops or fails. While fixes are proven they also replace `progress.json`, at most every 30 seconds.
+2. After each of these, code counts the results of every repository in the store and replaces `curator.prom` in one move.
+3. Prometheus reads that file through `node-exporter`, and Grafana draws it.
+
+`CURATOR_FIGURES` names the folder the file goes to. Without it the file goes to `figures/` in the store.
+
+A step is stopped when it can go on at the next run, for instance after GitHub asks the scan to wait. It is failed when the curator itself broke. A process that is killed outright records neither, so its step keeps showing as running, and the age of the figures turns red after 15 minutes.
+
+A scan writes its links, pieces and unmerged pull requests at its end, so those panels leave a running repository out. A repository scanned before steps were recorded takes its steps from the files it left. Labels hold repository names and fixed names from the code, and never a title or a comment. Each way a pull request can end has one line, so the lines of a finished repository add up to the pull requests it read.
 
 ## 9. Planning the journey
 

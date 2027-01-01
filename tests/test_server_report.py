@@ -9,14 +9,17 @@ from deploy.host.server_report import (
     MEGABYTE,
     Container,
     Host,
+    Room,
     Usage,
     figures,
     monitor_address,
     parse_containers,
     problems,
+    read_room,
     read_usage,
     refusal,
     report,
+    room_figures,
     write,
 )
 
@@ -167,3 +170,32 @@ def test_docker_reads_its_settings_from_a_folder_the_unit_can_open():
     service = (UNITS / "codecourt-server-report.service").read_text().splitlines()
     assert "ProtectHome=yes" in service
     assert "Environment=DOCKER_CONFIG=/var/lib/codecourt-figures/docker" in service
+
+
+def curator_group(groups: Path) -> None:
+    group = groups / "user-10013.slice"
+    group.mkdir()
+    (group / "memory.current").write_text("900\n")
+    (group / "memory.stat").write_text("anon 500\ninactive_file 300\n")
+    (group / "memory.max").write_text("2560\n")
+
+
+def test_the_curator_s_disk_counts_what_it_takes_and_not_its_full_size(tmp_path):
+    curator_group(tmp_path)
+    disk = tmp_path / "disk.img"
+    with disk.open("wb") as file:
+        file.write(b"x" * 4096)
+        file.truncate(MEGABYTE)
+    found = read_room(tmp_path, 10013, disk)
+    assert found is not None
+    assert (found.memory, found.memory_limit, found.disk_limit) == (600, 2560, MEGABYTE)
+    assert 4096 <= found.disk < MEGABYTE
+
+
+def test_a_server_without_the_curator_has_no_room_to_report(tmp_path):
+    assert read_room(tmp_path, 10013, tmp_path / "disk.img") is None
+
+
+def test_the_sample_the_curator_dashboard_is_tested_on_holds_the_room_this_report_writes():
+    sample = (Path(__file__).parent / "data" / "curator.prom").read_text()
+    assert sample.endswith(room_figures(Room(memory=900 * MEGABYTE, memory_limit=2560 * MEGABYTE, disk=7000 * MEGABYTE, disk_limit=26 * 1024 * MEGABYTE)))

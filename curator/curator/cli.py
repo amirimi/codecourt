@@ -17,6 +17,7 @@ from curator.commands.archive import run_archive
 from curator.commands.build import run_build, run_profile
 from curator.commands.deliver import run_deliver
 from curator.commands.evals import run_eval_command
+from curator.commands.figures import run_figures
 from curator.commands.lineage import run_lineage, run_table
 from curator.commands.reference import run_record_reference
 from curator.commands.replay import run_replay
@@ -73,6 +74,7 @@ def parser() -> argparse.ArgumentParser:
     archiving = actions.add_parser("archive", help="Pack a scanned repository into an archive and check that the archive alone gives the whole scan back.")
     archiving.add_argument("profile")
     archiving.add_argument("--delete-clone", action="store_true", help="Then delete its clone, its test environments and the shared package cache.")
+    actions.add_parser("figures", help="Count the store's results into the file the Curator dashboard is drawn from.")
     delivering = actions.add_parser("deliver", help="Open one pull request with the built challenges not yet delivered, for the owner to merge, edit or close.")
     delivering.add_argument("--tree", type=Path, required=True, help="The fixture directory builds wrote the cases into.")
     via_argument(delivering)
@@ -124,6 +126,8 @@ def main(argv: list[str]) -> int:
                 return run_scan(arguments)
             case "archive":
                 return run_archive(arguments)
+            case "figures":
+                return run_figures(arguments)
             case "deliver":
                 return run_deliver(arguments)
             case "replay":

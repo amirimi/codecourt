@@ -5,6 +5,7 @@ readonly ACCOUNT=curator
 readonly HOME_FOLDER=/home/curator
 readonly DISK_FILE=/var/lib/curator-disk.img
 readonly DISK_SIZE=26G
+readonly FIGURES=/var/lib/codecourt-figures/curator
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 readonly HERE
 
@@ -41,6 +42,7 @@ make_account() {
     grep -q "^$ACCOUNT:" /etc/subuid
     grep -q "^$ACCOUNT:" /etc/subgid
     install -d -m 700 -o "$ACCOUNT" -g "$ACCOUNT" "$HOME_FOLDER" "$HOME_FOLDER/tmp"
+    install -d -m 755 -o "$ACCOUNT" -g "$ACCOUNT" "$FIGURES"
 }
 
 limit_account() {

@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import pwd
 import shutil
 import subprocess
 import sys
@@ -37,6 +38,10 @@ SECONDS = 15
 GONE = "No such container"
 CONTROL_GROUPS = Path("/sys/fs/cgroup/system.slice")
 MEMORY_FIGURES = Path("/proc/meminfo")
+USER_GROUPS = Path("/sys/fs/cgroup/user.slice")
+CURATOR = "curator"
+CURATOR_DISK = Path("/var/lib/curator-disk.img")
+BLOCK = 512
 INSPECT = (
     '{"id":{{json .Id}},"name":{{json .Name}},"project":{{json (index .Config.Labels "com.docker.compose.project")}},'
     '"image":{{json .Config.Image}},"status":{{json .State.Status}},'
@@ -72,6 +77,14 @@ class Usage:
 class Host:
     disk_used: float
     memory_available: int
+
+
+@dataclass(frozen=True)
+class Room:
+    memory: int
+    memory_limit: int
+    disk: int
+    disk_limit: int
 
 
 def parse_containers(answer: str) -> list[Container]:
@@ -114,6 +127,35 @@ def read_usage(groups: Path, container_id: str) -> Usage | None:
     except OSError:
         return None
     return Usage(memory=max(current - cache, 0), cpu_seconds=cpu / 1_000_000)
+
+
+def read_room(groups: Path, account: int, disk: Path) -> Room | None:
+    """What the curator's user holds of its memory and its disk. None on a server it is not installed on."""
+    group = groups / f"user-{account}.slice"
+    try:
+        current = int((group / "memory.current").read_text())
+        cache = named_figures(group / "memory.stat")["inactive_file"]
+        limit = int((group / "memory.max").read_text())
+        file = disk.stat()
+    except OSError:
+        return None
+    return Room(memory=max(current - cache, 0), memory_limit=limit, disk=file.st_blocks * BLOCK, disk_limit=file.st_size)
+
+
+def curator_account() -> int | None:
+    try:
+        return pwd.getpwnam(CURATOR).pw_uid
+    except KeyError:
+        return None
+
+
+def room_figures(room: Room) -> str:
+    return "".join(
+        (
+            metric("curator_room_bytes", "gauge", "Memory and disk the curator's user holds.", (('room="Memory"', room.memory), ('room="Disk"', room.disk))),
+            metric("curator_room_limit_bytes", "gauge", "The most it may hold of each.", (('room="Memory"', room.memory_limit), ('room="Disk"', room.disk_limit))),
+        )
+    )
 
 
 def read_host() -> Host:
@@ -214,7 +256,13 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     output = parser.parse_args().output
     containers = running_containers()
-    write(output, figures([(one, read_usage(CONTROL_GROUPS, one.id)) for one in containers]))
+    text = figures([(one, read_usage(CONTROL_GROUPS, one.id)) for one in containers])
+    account = curator_account()
+    if account is not None:
+        room = read_room(USER_GROUPS, account, CURATOR_DISK)
+        if room is not None:
+            text += room_figures(room)
+    write(output, text)
     found = problems(read_host(), containers)
     for problem in found:
         print(f"codecourt-server-report: {problem}", file=sys.stderr)

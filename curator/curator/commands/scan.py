@@ -17,6 +17,7 @@ import httpx
 from curator.adapters.git_objects import RecordingGit, ReplayGit
 from curator.adapters.http import LiveHttp, ReplayHttp, utc_now
 from curator.adapters.store import FileStore, WriterLock, write_atomically
+from curator.commands.figures import write_figures
 from curator.commands.search import search_meter
 from curator.commands.wiring import CommandStopped, fetched_git, github_token, home, policy_and_profile, rest_over, suite_tools
 from curator.domain.budget import BudgetExhausted, Meter, no_time
@@ -28,8 +29,11 @@ from curator.services.fetch import GitHubPullTexts, PullsUnread, SourceDeferred
 from curator.services.linking import Landed
 from curator.services.ports import Http
 from curator.services.proving import Prover
-from curator.services.scan import Judged, scan
+from curator.services.scan import Settled, scan
+from curator.services.steps import StepLog
 from curator.services.tests_tier import second_tier
+
+STOPPED = (CommandStopped, KeyboardInterrupt)
 
 
 def prover_for(store: FileStore, policy: Policy, profile: Profile, git: ReplayGit | RecordingGit, replay: bool, run_id: str) -> Callable[[Landed], Prover]:
@@ -47,10 +51,10 @@ def prover_for(store: FileStore, policy: Policy, profile: Profile, git: ReplayGi
     return over
 
 
-def scanned(store: FileStore, http: Http, token: str, git: ReplayGit | RecordingGit, policy: Policy, profile: Profile, since: date, prover: Callable[[Landed], Prover]) -> Scan:
+def scanned(store: FileStore, http: Http, token: str, git: ReplayGit | RecordingGit, policy: Policy, profile: Profile, since: date, prover: Callable[[Landed], Prover], report: Callable[[Settled], None]) -> Scan:
     texts = GitHubPullTexts(rest=rest_over(http, store, token), repository=profile.repository, meter=search_meter(policy))
     try:
-        return scan(git, texts, profile, since, prover, report_judged)
+        return scan(git, texts, profile, since, prover, report)
     except SourceDeferred as deferred:
         raise CommandStopped(f"GitHub asks the scan of {profile.repository} to wait until {deferred.retry_at}. Rerun it then.") from deferred
     except PullsUnread as unread:
@@ -59,8 +63,9 @@ def scanned(store: FileStore, http: Http, token: str, git: ReplayGit | Recording
         raise CommandStopped(f"the scan of {profile.repository} stopped because {spent}. Rerun it to go on from there.") from spent
 
 
-def report_judged(judged: Judged) -> None:
+def report_judged(settled: Settled) -> None:
     """Each fix whose tests ran, as it is settled, on the error stream."""
+    judged = settled.judged
     if judged.pull.outcome in ("edits_no_function", "no_small_edit", "first_edit", "copied_fix"):
         return
     print(f"#{judged.pull.number}\t{judged.pull.outcome}\t{judged.pull.reason or '-'}\t{judged.pull.title}", file=sys.stderr, flush=True)
@@ -72,6 +77,11 @@ def scan_folder(store: FileStore, profile: Profile) -> Path:
 
 def archive_folder(store: FileStore, profile: Profile) -> Path:
     return store.root / "archive" / profile.source.key
+
+
+def step_log(store: FileStore, profile: Profile, run_id: str) -> StepLog:
+    jobs = store.root / "runs" / run_id / "jobs"
+    return StepLog(folder=scan_folder(store, profile), now=utc_now, stored_runs=lambda: sum(1 for _ in jobs.glob("*.json")), changed=lambda: write_figures(store))
 
 
 def refuse_scanned(store: FileStore, profile: Profile) -> None:
@@ -119,22 +129,42 @@ def scan_lines(found: Scan) -> list[str]:
     return lines
 
 
+def replay_scan(store: FileStore, policy: Policy, profile: Profile, run_id: str, report: Callable[[Settled], None]) -> Scan:
+    """The scan rebuilt from the store alone."""
+    git = ReplayGit(store, profile.repository)
+    return scanned(store, ReplayHttp(store), "replay", git, policy, profile, policy.scan.since, prover_for(store, policy, profile, git, True, run_id), report)
+
+
+def live_scan(store: FileStore, policy: Policy, profile: Profile, run_id: str) -> Scan:
+    """The scan read live, with each step recorded as it starts and ends."""
+    log = step_log(store, profile, run_id)
+    log.record("done", ("admit",))
+    with log.step("clone", STOPPED):
+        git = fetched_git(store, profile.source)
+
+    def report(settled: Settled) -> None:
+        report_judged(settled)
+        log.report(settled)
+
+    with httpx.Client(follow_redirects=False) as client, log.step("list", STOPPED):
+        http = LiveHttp(store=store, client=client, clock=utc_now, pause=time.sleep)
+        found = scanned(store, http, github_token(), git, policy, profile, policy.scan.since, prover_for(store, policy, profile, git, False, run_id), report)
+        write_scan(scan_folder(store, profile), found)
+    log.record("done", ("list", "link", "prove"))
+    return found
+
+
 def run_scan(arguments: argparse.Namespace) -> int:
     policy, profile = policy_and_profile(arguments.profile)
     store = FileStore(arguments.store or home())
     run_id = f"scan-{datetime.now(UTC).strftime('%Y%m%dT%H%M%S')}"
-    with WriterLock(store.root), httpx.Client(follow_redirects=False) as client:
+    with WriterLock(store.root):
         if arguments.replay:
-            git: ReplayGit | RecordingGit = ReplayGit(store, profile.repository)
-            http: Http = ReplayHttp(store)
-            token = "replay"
+            found = replay_scan(store, policy, profile, run_id, report_judged)
+            write_scan(scan_folder(store, profile), found)
+            write_figures(store)
         else:
             refuse_scanned(store, profile)
-            git = fetched_git(store, profile.source)
-            http = LiveHttp(store=store, client=client, clock=utc_now, pause=time.sleep)
-            token = github_token()
-        prover = prover_for(store, policy, profile, git, arguments.replay, run_id)
-        found = scanned(store, http, token, git, policy, profile, policy.scan.since, prover)
-        write_scan(scan_folder(store, profile), found)
+            found = live_scan(store, policy, profile, run_id)
     print("\n".join(scan_lines(found)))
     return 0
