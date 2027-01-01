@@ -20,6 +20,7 @@ import tempfile
 import uuid
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
+from functools import cache
 from importlib import resources
 from pathlib import Path
 
@@ -84,6 +85,20 @@ def docker_output(command: list[str], seconds: int) -> bytes | None:
     except subprocess.TimeoutExpired:
         return None
     return finished.stdout
+
+
+@cache
+def docker_is_rootless() -> bool:
+    asked = subprocess.run(["docker", "info", "--format", "{{json .SecurityOptions}}"], capture_output=True, text=True, check=False)
+    return "name=rootless" in asked.stdout
+
+
+def folder_owner() -> str:
+    """The container user who may write this user's folders. Rootless Docker maps root in a container to the user the
+    daemon runs as, and every other number to one that owns nothing here."""
+    if docker_is_rootless():
+        return "0:0"
+    return f"{os.getuid()}:{os.getgid()}"
 
 
 def world_readable(directory: Path) -> None:
@@ -157,7 +172,7 @@ class DockerEnvironments:
             cache.mkdir(parents=True, exist_ok=True)
             command = [
                 "docker", "run", "--rm", "--network", f"container:{network_holder(self.image)}",
-                "--user", f"{os.getuid()}:{os.getgid()}",
+                "--user", folder_owner(),
                 "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
                 "--env", "HOME=/tmp", "--env", "UV_CACHE_DIR=/cache",
                 "--tmpfs", "/tmp:rw,size=1g",

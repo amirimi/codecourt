@@ -1,0 +1,29 @@
+[Unit]
+Description=Curator scan of %i
+RequiresMountsFor=/home/curator
+OnSuccess=curator-archive@%i.service
+StartLimitIntervalSec=30d
+StartLimitBurst=60
+
+[Service]
+Type=exec
+User=curator
+Group=curator
+Slice=user-@NUMBER@.slice
+OOMScoreAdjust=500
+WorkingDirectory=/home/curator/src/curator
+Environment=TMPDIR=/home/curator/tmp
+Environment=XDG_RUNTIME_DIR=/run/user/@NUMBER@
+Environment=DOCKER_HOST=unix:///run/user/@NUMBER@/docker.sock
+Environment=CURATOR_FIGURES=/var/lib/codecourt-figures/curator
+Environment=PYTHONUNBUFFERED=1
+LoadCredential=github-token:/etc/curator/github-token
+ExecStartPre=/usr/local/bin/curator-ready
+ExecStart=/home/curator/src/curator/.venv/bin/python -m curator scan %i
+Restart=on-failure
+RestartPreventExitStatus=1
+RestartSec=15min
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/home/curator /var/lib/codecourt-figures/curator
+PrivateTmp=yes

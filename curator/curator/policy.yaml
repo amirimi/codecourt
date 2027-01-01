@@ -76,14 +76,15 @@ tests_sandbox:
     - {version: 3.11.18, released: 2022-10-24}
     - {version: 3.12.16, released: 2023-10-02}
 go_sandbox:
-  image: sha256:b4e45a8273874a98713414977814fac2d0904bdb9989d9b710cff41d4bb9484a
+  image: sha256:d2751757fe09b2f9c778960476cdf2091aa6e4bbe5a4655cc41db1ff83e441af
   go: 1.27.5
-  memory: 4g
-  cpus: "4"
+  memory: 2g
+  cpus: "1"
   test_seconds: 60
+  compile_seconds: 900
   batch_seconds: 300
   repeats: 2
-  cache_bytes: 32212254720
+  cache_bytes: 6442450944
 delivery:
   repository: amirimi/codecourt
   base: main

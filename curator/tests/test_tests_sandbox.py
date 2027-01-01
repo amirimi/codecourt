@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import subprocess
 from dataclasses import dataclass, replace
 from datetime import date
 from pathlib import Path
@@ -11,7 +12,7 @@ import pytest
 
 from curator.adapters import tests_sandbox
 from curator.adapters.store import FileStore
-from curator.adapters.tests_sandbox import NOT_INSTALLED, READY, DockerEnvironments, DockerTestRunner, RecordedTestRunner, SuiteReport, SuiteResult, environment_bytes, lay_overlay, lay_version_files, observations_of, python_run_key, spec_key, stand_in_metadata
+from curator.adapters.tests_sandbox import NOT_INSTALLED, READY, DockerEnvironments, DockerTestRunner, RecordedTestRunner, SuiteReport, SuiteResult, environment_bytes, lay_overlay, lay_version_files, docker_is_rootless, folder_owner, observations_of, python_run_key, spec_key, stand_in_metadata
 from curator.domain.contracts import Observation, Probe, ProbeOverlay
 from curator.domain.dependencies import EnvironmentLock, EnvironmentSpec, SourceBuild, builds_by
 from curator.domain.policy import Policy
@@ -222,3 +223,14 @@ def test_a_run_whose_environment_did_not_install_is_asked_again(tmp_path: Path):
     runner = RecordedTestRunner(inner=inner, store=FileStore(tmp_path / "store"), run_id="scan", runner="runner", image="image", key_of=python_run_key)
     assert [runner.run(run())[0].outcome for _ in range(3)] == ["harness_error", "passed", "passed"]
     assert inner.batches == 2
+
+
+@pytest.mark.parametrize(("options", "owner"), [('["name=seccomp,profile=builtin","name=rootless"]', "0:0"), ('["name=seccomp,profile=builtin"]', f"{os.getuid()}:{os.getgid()}")])
+def test_a_container_that_writes_to_the_store_runs_as_whoever_owns_it(monkeypatch, options, owner):
+    def answered(command: list[str], capture_output: bool, text: bool, check: bool) -> subprocess.CompletedProcess[str]:
+        return subprocess.CompletedProcess(command, 0, options, "")
+
+    docker_is_rootless.cache_clear()
+    monkeypatch.setattr(subprocess, "run", answered)
+    assert folder_owner() == owner
+    docker_is_rootless.cache_clear()

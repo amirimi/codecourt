@@ -12,7 +12,7 @@ import time
 import httpx
 import pytest
 
-from tests.support.dashboards import SYSTEM, boards
+from tests.support.dashboards import SYSTEM, boards, drawn
 from tests.support.grafana import sign_in
 
 
@@ -69,7 +69,7 @@ def test_every_system_panel_shows_figures(owner, scraped):
     now = int(time.time() * 1000)
     empty = []
     for board in boards(SYSTEM).values():
-        for panel in board["panels"]:
+        for panel in drawn(board):
             queries = [query(target) for target in panel["targets"]]
             reply = owner.post("/api/ds/query", json={"from": str(now - HOUR), "to": str(now), "queries": queries})
             assert reply.status_code == 200, f"{panel['title']}: {reply.text}"

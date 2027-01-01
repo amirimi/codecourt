@@ -102,14 +102,16 @@ class SuiteSandboxPolicy(Frozen):
 
 
 class GoSandboxPolicy(Frozen):
-    """The second tier for Go: the image, the one Go toolchain it runs every revision with, and the limits of a run. A
-    batch compiles its packages before it runs a test, so it gets more processors and memory than a Python batch."""
+    """The second tier for Go: the image, the one Go toolchain it runs every revision with, and the limits of a run.
+    `compile_seconds` bounds compiling a batch's packages and `batch_seconds` running its tests. `cache_bytes` bounds the
+    modules and what Go compiled, each on its own."""
 
     image: str
     go: str
     memory: str
     cpus: str
     test_seconds: int
+    compile_seconds: int
     batch_seconds: int
     repeats: int
     cache_bytes: int

@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+readonly DISK_PERCENT=78
+readonly MEMORY_MB=3000
+
+disk=$(df --output=pcent / | tail -n 1 | tr -dc '0-9')
+memory=$(awk '$1 == "MemAvailable:" {print int($2 / 1024)}' /proc/meminfo)
+
+if ((disk > DISK_PERCENT)); then
+    echo "curator-ready: the server's disk is $disk% full, and a scan starts at $DISK_PERCENT% or less" >&2
+    exit 75
+fi
+if ((memory < MEMORY_MB)); then
+    echo "curator-ready: $memory MB of memory is available, and a scan starts with $MEMORY_MB MB" >&2
+    exit 75
+fi

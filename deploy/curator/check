@@ -45,6 +45,7 @@ check_reach() {
     expect refused "$(outcome as_curator env DOCKER_HOST=unix:///var/run/docker.sock docker ps)" "the curator cannot use production's Docker"
     expect refused "$(outcome as_curator ls /opt/codecourt)" "the curator cannot read /opt/codecourt"
     expect refused "$(outcome as_curator sudo -n true)" "the curator cannot become root"
+    expect refused "$(outcome as_curator cat /etc/curator/github-token)" "the curator's user cannot read the GitHub token outside a scan"
     expect "" "$(as_curator docker ps --all --format '{{.Names}}' | grep -Fxf <(docker ps --all --format '{{.Names}}') || true)" "the curator's Docker lists none of production's containers"
 }
 

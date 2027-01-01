@@ -1,9 +1,13 @@
-"""The Go tier's test entry point. Runs the requested tests of the tree mounted at /work/tree against the module cache
-mounted at /modules and writes one JSON document to stdout, nothing else.
+"""The Go tier's test entry point, in two containers over one /build volume. `compile` lays the tree mounted at /work/tree
+in the volume and compiles each package's tests against the module cache mounted at /modules. `run` runs the requested
+tests and writes one JSON document to stdout, nothing else.
+
+Compiling runs none of the repository's code, so its cache at /cache is kept between batches. `run` has no such mount, so
+no test can change what a later batch compiles.
 
 /work/request.json holds {"nodes": [...], "names": {directory: module path}, "directories": {node: module directory},
-"repeats": n, "test_seconds": n, "batch_seconds": n}. The tree already has the overlay laid over it. It is copied to the
-container's own /build volume, because `go` updates module files in place and tests write beside their sources.
+"repeats": n, "test_seconds": n, "batch_seconds": n, "compile_seconds": n, "cache_bytes": n}. The tree already has the
+overlay laid over it. It is copied to the batch's own /build volume, because `go` updates module files in place and tests write beside their sources.
 
 Each package's test binary is compiled once, with coverage of every module of the repository, and runs each test alone,
 `repeats` times, so a test's covered lines are its own. Go compiles every test file of a package together. When that
@@ -27,6 +31,8 @@ import time
 TREE = "/work/tree"
 REQUEST = "/work/request.json"
 BUILD = "/build"
+CACHE = "/cache"
+COMPILED = f"{BUILD}/compiled.json"
 ERROR_LINE = re.compile(r"^(\S+\.go):\d+(?::\d+)?: (.+)$", re.MULTILINE)
 MISSING_PACKAGE = re.compile(r"(?:providing package|provides package|^package) (\S+?)(?:[:;,]|\s|$)")
 REDECLARED = "redeclared in this block"
@@ -193,7 +199,7 @@ def environment():
     found.update({
         "HOME": f"{BUILD}/home",
         "TMPDIR": f"{BUILD}/tmp",
-        "GOCACHE": f"{BUILD}/cache",
+        "GOCACHE": CACHE,
         "GOTMPDIR": f"{BUILD}/tmp",
         "GOMODCACHE": "/modules",
         "GOFLAGS": "-mod=mod",
@@ -256,15 +262,13 @@ def run_test(node, binary, names, test_seconds, deadline):
     return result(node, *outcome_of(code, output, name), used)
 
 
-def package_results(package, nodes, request, binary, deadline):
-    """Each test's result in every repeat, for the tests of one package."""
+def package_results(package, nodes, request, built, binary, deadline):
+    """Each test's result in every repeat, for the tests of one package, from how its compilation ended."""
     repeats, names = request["repeats"], request["names"]
     module = request["directories"][nodes[0]]
-    built = compiled(package, module, names, binary, deadline)
     if built is None:
         return [[result(node, "timeout", None, "the package's tests did not compile in time", {}) for node in nodes]] * repeats
     code, output = built
-    sys.stderr.write(output[-4000:])
     if code != 0:
         broken = build_errors(output, module)
         return [[result(node, *build_failure(node, broken, output, names), {}) for node in nodes]] * repeats
@@ -273,22 +277,56 @@ def package_results(package, nodes, request, binary, deadline):
     return [[run_test(node, binary, names, request["test_seconds"], deadline) for node in nodes] for _ in range(repeats)]
 
 
-def main():
-    with open(REQUEST) as handle:
-        request = json.load(handle)
-    deadline = time.monotonic() + request["batch_seconds"]
-    for name in ("home", "tmp", "cache"):
-        os.makedirs(os.path.join(BUILD, name), exist_ok=True)
-    shutil.copytree(TREE, os.path.join(BUILD, "tree"), symlinks=True)
+def packages_of(request):
+    """The requested tests by package, and where each package's binary goes."""
     packages = {}
     for node in request["nodes"]:
         packages.setdefault(os.path.dirname(node.split("::", 1)[0]), []).append(node)
+    return [(package, nodes, os.path.join(BUILD, f"tests{index}.bin")) for index, (package, nodes) in enumerate(sorted(packages.items()))]
+
+
+def make_room(limit):
+    """Empties the build cache once it holds more than `limit` bytes."""
+    held = sum(os.lstat(os.path.join(root, name)).st_size for root, _, files in os.walk(CACHE) for name in files)
+    if held > limit:
+        for name in os.listdir(CACHE):
+            path = os.path.join(CACHE, name)
+            if os.path.isdir(path):
+                shutil.rmtree(path)
+            else:
+                os.remove(path)
+
+
+def compile_packages(request):
+    deadline = time.monotonic() + request["compile_seconds"]
+    make_room(request["cache_bytes"])
+    for name in ("home", "tmp"):
+        os.makedirs(os.path.join(BUILD, name), exist_ok=True)
+    shutil.copytree(TREE, os.path.join(BUILD, "tree"), symlinks=True)
+    built = {package: compiled(package, request["directories"][nodes[0]], request["names"], binary, deadline) for package, nodes, binary in packages_of(request)}
+    with open(COMPILED, "w", encoding="utf-8") as handle:
+        json.dump(built, handle)
+
+
+def run_packages(request):
+    with open(COMPILED, encoding="utf-8") as handle:
+        built = json.load(handle)
+    deadline = time.monotonic() + request["batch_seconds"]
     runs = [[] for _ in range(request["repeats"])]
-    for index, (package, nodes) in enumerate(sorted(packages.items())):
-        found = package_results(package, nodes, request, os.path.join(BUILD, f"tests{index}.bin"), deadline)
+    for package, nodes, binary in packages_of(request):
+        found = package_results(package, nodes, request, built[package], binary, deadline)
         for run, results in zip(runs, found):
             run.extend(results)
     sys.stdout.write(json.dumps({"runs": [{"results": run} for run in runs]}, sort_keys=True))
+
+
+def main():
+    with open(REQUEST) as handle:
+        request = json.load(handle)
+    if sys.argv[1] == "compile":
+        compile_packages(request)
+    else:
+        run_packages(request)
     return 0
 
 

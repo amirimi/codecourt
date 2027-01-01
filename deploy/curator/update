@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+readonly ACCOUNT=curator
+readonly SOURCE=/home/curator/src
+readonly UV=/home/curator/.local/bin/uv
+readonly UV_VERSION=0.13.6
+readonly UV_ARCHIVE=uv-x86_64-unknown-linux-gnu
+
+log() {
+    echo "curator-update: $*" >&2
+}
+
+install_uv() {
+    if [[ -x "$UV" && "$("$UV" --version)" == "uv $UV_VERSION"* ]]; then
+        return
+    fi
+    log "installing uv $UV_VERSION"
+    local folder address
+    folder=$(mktemp -d)
+    address=https://github.com/astral-sh/uv/releases/download/$UV_VERSION/$UV_ARCHIVE.tar.gz
+    (cd "$folder" && curl -fsSLO "$address" && curl -fsSLO "$address.sha256" && sha256sum --check --quiet "$UV_ARCHIVE.tar.gz.sha256" && tar -xzf "$UV_ARCHIVE.tar.gz")
+    install -D -m 755 "$folder/$UV_ARCHIVE/uv" "$UV"
+    rm -rf "$folder"
+}
+
+install_program() {
+    local archive=$1 number
+    number=$(id --user "$ACCOUNT")
+    rm -rf "$SOURCE.new"
+    install -d -o "$ACCOUNT" -g "$ACCOUNT" "$SOURCE.new"
+    tar -xzf "$archive" -C "$SOURCE.new" --no-same-owner
+    rm -rf "$SOURCE"
+    mv "$SOURCE.new" "$SOURCE"
+    chown -R "$ACCOUNT:$ACCOUNT" "$SOURCE" "$(dirname "$UV")"
+    systemd-run --quiet --pipe --wait --collect --uid="$ACCOUNT" --gid="$ACCOUNT" --slice="user-$number.slice" \
+        --working-directory="$SOURCE/curator" --setenv=HOME=/home/curator --setenv=TMPDIR=/home/curator/tmp \
+        "$UV" sync --frozen --no-dev --quiet
+}
+
+main() {
+    if ((EUID != 0)) || (($# != 1)); then
+        log "run this as root with the archive of curator/ and inference/"
+        exit 1
+    fi
+    if systemctl list-units --no-legend --state=active,activating 'curator-scan@*' 'curator-archive@*' | grep -q .; then
+        log "a scan or an archive is running, so nothing was changed"
+        exit 1
+    fi
+    install_uv
+    install_program "$1"
+    log "done"
+}
+
+main "$@"
