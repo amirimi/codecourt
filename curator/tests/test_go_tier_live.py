@@ -103,7 +103,7 @@ def test_each_test_runs_alone_with_its_own_lines_and_no_network(tmp_path, policy
     nodes = tuple(f"server/sound_test.go::{name}" for name in ("s.TestRoot", "s.TestWrong", "TestNetwork", "TestPanics"))
     found = observed(tmp_path, policy, {"server/sound_test.go": SOUND}, nodes)
     assert {name: (cell_of(item, 2, frozenset()), item.repeats) for name, item in found.items()} == {
-        "s.TestRoot": ("passed", 2), "s.TestWrong": ("failed", 2), "TestNetwork": ("failed", 2), "TestPanics": ("failed panic", 2),
+        "s.TestRoot": ("passed", 2), "s.TestWrong": ('failed: got "a"', 2), "TestNetwork": ("failed: dial tcp 1.1.1.1:53: connect: network is unreachable", 2), "TestPanics": ("failed panic: boom", 2),
     }
     assert found["s.TestRoot"].used == {"server/server.go": ((6, 8),)}
     assert found["s.TestWrong"].used == {"server/server.go": ((6, 6), (9, 9))}

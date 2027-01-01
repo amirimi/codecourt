@@ -22,7 +22,7 @@ from app.practice import find_journey, journeys
 from app.reporting import rebuild_reporting
 from app.traffic import rebuild_traffic
 from tests.support.browser import Browser, delete_owners
-from tests.support.dashboards import DASHBOARDS, SYSTEM, boards, over, panels
+from tests.support.dashboards import DASHBOARDS, SYSTEM, boards, drawn, over, panels
 
 
 JOURNEY = "cancel-cleanly"
@@ -337,7 +337,7 @@ def test_every_system_panel_reads_prometheus_and_marks_deploys():
     for board in boards(SYSTEM).values():
         assert board["editable"] is False
         assert [mark["name"] for mark in board["annotations"]["list"]] == ["Deploys"]
-        assert {panel["datasource"]["uid"] for panel in board["panels"]} == {"prometheus"}
+        assert {panel["datasource"]["uid"] for panel in drawn(board)} == {"prometheus"}
 
 
 def test_the_exporter_s_role_reads_statistics_and_no_table():

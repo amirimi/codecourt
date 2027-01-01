@@ -55,6 +55,8 @@ from curator.services.write import closed_tracks
 
 CREDENTIALS: dict[Subscription, str] = {"claude-code": "CLAUDE_CODE_OAUTH_TOKEN"}
 HOME_VARIABLE = "CURATOR_HOME"
+CREDENTIALS_VARIABLE = "CREDENTIALS_DIRECTORY"
+TOKEN_FILE = "github-token"
 RATE_WAIT = timedelta(minutes=5)
 
 
@@ -67,6 +69,10 @@ def sleep_until(until: datetime) -> None:
 
 
 def github_token() -> str:
+    """The token systemd hands the curator's service on the server, or the GitHub CLI's anywhere else."""
+    handed = os.environ.get(CREDENTIALS_VARIABLE, "")
+    if handed:
+        return (Path(handed) / TOKEN_FILE).read_text().strip()
     finished = subprocess.run(["gh", "auth", "token"], capture_output=True, text=True, check=False)
     if finished.returncode != 0:
         raise CommandStopped("Sign in with the GitHub CLI so the curator can read public data.")

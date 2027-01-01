@@ -12,6 +12,7 @@ from pydantic import ValidationError
 
 from curator.adapters.archive_store import ARCHIVE_RUN, CopyingStore
 from curator.adapters.git_objects import ReplayGit
+from curator.adapters.go_sandbox import delete_build_volumes, module_folders
 from curator.adapters.http import utc_now
 from curator.adapters.store import FileStore, WriterLock, write_atomically
 from curator.commands.scan import archive_folder, replay_scan, scan_folder, step_log, write_lines, write_scan
@@ -69,9 +70,9 @@ def locks(archive: FileStore) -> Iterator[EnvironmentLock]:
 
 
 def delete_working_copies(store: FileStore, archive: FileStore, profile: Profile) -> tuple[Path, ...]:
-    """Deletes the repository's clone, the environments its tests ran in and the package cache they came from."""
+    """Deletes the repository's clone, the environments its tests ran in, and the packages and modules they came from."""
     environments = (store.root / "environments" / lock.id for lock in locks(archive))
-    found = (full_clone_path(store, profile.source), *dict.fromkeys(environments), store.root / "uv-cache")
+    found = (full_clone_path(store, profile.source), *dict.fromkeys(environments), store.root / "uv-cache", *module_folders(store.root))
     deleted = tuple(path for path in found if path.is_dir())
     for path in deleted:
         shutil.rmtree(path)
@@ -98,6 +99,8 @@ def run_archive(arguments: argparse.Namespace) -> int:
             log.record("not_needed", ("delete",))
             return 0
         with log.step("delete", (KeyboardInterrupt,)):
+            if profile.language == "go":
+                delete_build_volumes()
             for path in delete_working_copies(store, FileStore(folder), profile):
                 print(f"{profile.repository}\tdeleted\t{path}")
     return 0

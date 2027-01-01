@@ -2,15 +2,14 @@
 and the recording twin of the download. The runs' twin is the Python tier's, keyed by `go_run_key`.
 
 A module version never changes once published, so every revision adds to the same cache and reads it read-only. A test
-run compiles and runs in a new container as a non-root user with a read-only root, and its `/build` volume goes with
-the container. Two runs of concurrent code rarely cover the same lines, so runs agree when their outcome and the kind of
+run compiles in one container and runs in another, each as a non-root user with a read-only root, and the `/build` volume
+they share goes after it. What Go compiled is kept in a volume only the first of them mounts. Two runs of concurrent code rarely cover the same lines, so runs agree when their outcome and the kind of
 crash do, and an observation keeps the lines every agreeing run covered."""
 
 from __future__ import annotations
 
 import hashlib
 import json
-import os
 import shutil
 import subprocess
 import tempfile
@@ -18,10 +17,11 @@ import uuid
 from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
+from typing import Literal
 
 from pydantic import ValidationError
 
-from curator.adapters.tests_sandbox import PROVISION_SECONDS, STARTUP_SECONDS, SuiteReport, SuiteResult, directory_bytes, docker_output, failed_results, lay_overlay, lines_every_run_covered, network_holder, overlay_hashes, world_readable
+from curator.adapters.tests_sandbox import PROVISION_SECONDS, STARTUP_SECONDS, SuiteReport, SuiteResult, directory_bytes, docker_output, failed_results, folder_owner, lay_overlay, lines_every_run_covered, network_holder, overlay_hashes, world_readable
 from curator.domain.contracts import Frozen, Observation, short_id
 from curator.domain.go_modules import GoModules, ModuleLock, module_directory
 from curator.domain.observed import target_path
@@ -30,6 +30,9 @@ from curator.services.ports import ReplayMiss, Store, SuiteRun, Trees
 
 GO_TIER = resources.files("curator").joinpath("sandbox", "go")
 RUNNER_FILE = "run_tests.py"
+VOLUMES = "curator-go"
+BUILD_CACHE = f"{VOLUMES}-cache"
+Action = Literal["compile", "run"]
 
 
 class GoReport(Frozen):
@@ -40,6 +43,19 @@ class GoReport(Frozen):
 
 def go_runner_sha256() -> str:
     return hashlib.sha256((GO_TIER / RUNNER_FILE).read_bytes()).hexdigest()
+
+
+def module_folders(home: Path) -> tuple[Path, Path]:
+    """The shared module cache, and the marker of each download that finished in it. Neither holds without the other."""
+    return home / "go-modules", home / "go-modules-ready"
+
+
+def delete_build_volumes() -> None:
+    """Deletes what Go compiled, and the volume of any batch that was killed."""
+    listed = subprocess.run(["docker", "volume", "ls", "--quiet", "--filter", f"name={VOLUMES}"], capture_output=True, text=True, check=True)
+    names = listed.stdout.split()
+    if names:
+        subprocess.run(["docker", "volume", "rm", *names], capture_output=True, check=True)
 
 
 @dataclass(frozen=True)
@@ -53,22 +69,23 @@ class DockerModules:
 
     @property
     def cache(self) -> Path:
-        return self.home / "go-modules"
+        return module_folders(self.home)[0]
 
     def marker(self, modules: GoModules) -> Path:
-        return self.home / "go-modules-ready" / modules.id
+        return module_folders(self.home)[1] / modules.id
 
     def make_room(self) -> None:
+        folders = module_folders(self.home)
         if self.cache.exists() and directory_bytes(self.cache) > self.cache_bytes:
-            shutil.rmtree(self.cache)
-            shutil.rmtree(self.home / "go-modules-ready")
-        self.cache.mkdir(parents=True, exist_ok=True)
-        (self.home / "go-modules-ready").mkdir(parents=True, exist_ok=True)
+            for folder in folders:
+                shutil.rmtree(folder)
+        for folder in folders:
+            folder.mkdir(parents=True, exist_ok=True)
 
     def command(self, work: Path) -> list[str]:
         return [
             "docker", "run", "--rm", "--network", f"container:{network_holder(self.image)}",
-            "--user", f"{os.getuid()}:{os.getgid()}",
+            "--user", folder_owner(),
             "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
             "--tmpfs", "/tmp:rw,size=1g",
             "--volume", f"{work}:/work:ro",
@@ -168,8 +185,8 @@ class DockerGoRunner:
     trees: Trees
     runner: str
 
-    def command(self, work: Path, name: str) -> list[str]:
-        return [
+    def command(self, work: Path, name: str, action: Action) -> list[str]:
+        command = [
             "docker", "run", "--rm", "--name", name,
             "--network", "none",
             "--read-only",
@@ -180,11 +197,13 @@ class DockerGoRunner:
             "--memory", self.policy.memory,
             "--cpus", self.policy.cpus,
             "--tmpfs", "/tmp:rw,size=512m",
-            "--mount", "type=volume,destination=/build",
+            "--mount", f"type=volume,source={name},destination=/build",
             "--volume", f"{self.modules.cache}:/modules:ro",
             "--volume", f"{work}:/work:ro",
-            self.policy.image, "python3", "/opt/curator/run_tests.py",
         ]
+        if action == "compile":
+            command += ["--mount", f"type=volume,source={BUILD_CACHE},destination=/cache"]
+        return [*command, self.policy.image, "python3", "/opt/curator/run_tests.py", action]
 
     def prepare(self, run: SuiteRun[GoModules], work: Path) -> None:
         tree = work / "tree"
@@ -198,14 +217,25 @@ class DockerGoRunner:
             "repeats": self.policy.repeats,
             "test_seconds": self.policy.test_seconds,
             "batch_seconds": self.policy.batch_seconds,
+            "compile_seconds": self.policy.compile_seconds,
+            "cache_bytes": self.policy.cache_bytes,
         }
         (work / "request.json").write_text(json.dumps(request, sort_keys=True))
         world_readable(work)
 
+    def finished(self, work: Path, name: str, action: Action, seconds: int) -> bytes | None:
+        output = docker_output(self.command(work, name, action), seconds)
+        subprocess.run(["docker", "rm", "--force", name], capture_output=True, check=False)
+        return output
+
     def answered(self, run: SuiteRun[GoModules], work: Path) -> tuple[SuiteReport, ...]:
-        name = f"curator-go-{uuid.uuid4().hex[:12]}"
-        output = docker_output(self.command(work, name), self.policy.batch_seconds + self.policy.test_seconds + STARTUP_SECONDS)
-        subprocess.run(["docker", "rm", "--force", "--volumes", name], capture_output=True, check=False)
+        name = f"{VOLUMES}-{uuid.uuid4().hex[:12]}"
+        try:
+            if self.finished(work, name, "compile", self.policy.compile_seconds + STARTUP_SECONDS) is None:
+                return (failed_results(run, "timeout", f"the tests did not compile in {self.policy.compile_seconds} seconds"),)
+            output = self.finished(work, name, "run", self.policy.batch_seconds + self.policy.test_seconds + STARTUP_SECONDS)
+        finally:
+            subprocess.run(["docker", "volume", "rm", "--force", name], capture_output=True, check=False)
         if output is None:
             return (failed_results(run, "timeout", f"the batch ran past {self.policy.batch_seconds} seconds"),)
         try:

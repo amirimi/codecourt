@@ -13,7 +13,7 @@ def folder(pytestconfig: pytest.Config) -> Path:
     return pytestconfig.rootpath / "deploy" / "curator"
 
 
-@pytest.mark.parametrize("name", ["install", "check"])
+@pytest.mark.parametrize("name", ["install", "check", "ready", "update"])
 def test_each_script_parses_and_can_be_run(folder, name):
     assert (folder / name).stat().st_mode & 0o111
     subprocess.run(["bash", "-n", str(folder / name)], check=True)
@@ -48,3 +48,22 @@ def test_the_curator_s_figures_folder_is_the_one_node_exporter_reads_and_the_che
     assert made is not None
     assert f"--collector.textfile.directory=/figures/{made.group(2)}\n" in (pytestconfig.rootpath / "compose.yaml").read_text()
     assert f"touch {made.group(1)}/{made.group(2)}/" in (folder / "check").read_text()
+
+
+@pytest.mark.parametrize("name", ["curator-scan@.service", "curator-archive@.service"])
+def test_each_job_runs_as_the_curator_inside_its_limits(folder, name):
+    unit = (folder / name).read_text()
+    for line in ("User=curator", "Slice=user-@NUMBER@.slice", "NoNewPrivileges=yes", "ProtectSystem=strict"):
+        assert f"\n{line}\n" in unit
+
+
+def test_only_the_scan_is_handed_the_github_token_and_no_file_holds_one(folder):
+    assert "LoadCredential=github-token:/etc/curator/github-token" in (folder / "curator-scan@.service").read_text()
+    assert "github-token" not in (folder / "curator-archive@.service").read_text()
+    assert not any(re.search(r"gh[pousr]_\w{20}|github_pat_\w{20}", path.read_text()) for path in folder.iterdir())
+
+
+def test_a_scan_waits_for_room_and_goes_on_after_a_stop_but_not_after_a_bug(folder):
+    unit = (folder / "curator-scan@.service").read_text()
+    assert "ExecStartPre=/usr/local/bin/curator-ready" in unit
+    assert "Restart=on-failure" in unit and "RestartPreventExitStatus=1" in unit

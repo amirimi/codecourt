@@ -110,8 +110,9 @@ def test_deleting_takes_the_clone_and_its_own_environments_and_leaves_the_rest(t
     archive.commit_job(ARCHIVE_RUN, "run", "[]")
     mine, other = store.root / "environments" / "env_mine", store.root / "environments" / "env_other"
     clone = full_clone_path(store, PROFILE.source)
-    for folder in (mine, other, clone, store.root / "uv-cache"):
+    caches = {store.root / name for name in ("uv-cache", "go-modules", "go-modules-ready")}
+    for folder in (mine, other, clone, *caches):
         folder.mkdir(parents=True)
-    assert set(delete_working_copies(store, archive, PROFILE)) == {mine, clone, store.root / "uv-cache"}
+    assert set(delete_working_copies(store, archive, PROFILE)) == {mine, clone, *caches}
     assert other.is_dir()
     assert not clone.exists()

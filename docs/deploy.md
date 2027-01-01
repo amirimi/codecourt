@@ -34,6 +34,7 @@ Cloudflare's single rate limiting rule allows 10 requests per 10 s from one IP o
 | `/home/curator` | The curator's own disk: its store, clones, test environments and Docker images |
 | `/var/lib/curator-disk.img` | The 26 GB file that disk lives in |
 | `/var/lib/codecourt-figures/containers.prom` | The containers' figures and the curator's memory and disk, which `node-exporter` reads |
+| `/etc/curator/github-token` | The token a scan reads public GitHub data with |
 | `/var/lib/codecourt-figures/curator/` | The curator's own figures, the one folder there its user can write to |
 
 The source of `codecourt-deploy` is `deploy/codecourt-deploy` in this repository, and `codecourt-server-report` is in `deploy/host/`. A deploy updates neither, so install a changed one by hand. `deploy/compose.production.yaml` publishes the gateway on `127.0.0.1:3001` and adds the egress proxy and the internal networks on top of `compose.yaml`.
@@ -220,6 +221,32 @@ The curator reads other projects' repositories and runs their tests, so it gets 
 | Disk | 26 GB for clones, test environments, images and archives | The curator's writes fail, and the rest of the server keeps its space |
 
 The curator writes its figures with `CURATOR_FIGURES=/var/lib/codecourt-figures/curator`, and the **Curator** dashboard under System draws them. `check` confirms that its user can change no other figures. The server report adds the curator's memory and disk to the containers' figures, so install the report again when it changes.
+
+A scan starts in this order: the owner stores a token, root installs the curator's code, then root starts the repository's service.
+
+1. The owner makes a fine-grained GitHub token that can read public repositories and nothing else. Root stores it in `/etc/curator/github-token`, readable by root alone. Systemd hands it to a scan while the scan runs, and no test container sees it:
+
+   ```sh
+   read -rsp "Token: " token && (umask 077 && printf %s "$token" > /etc/curator/github-token); unset token
+   ```
+
+2. Pack the code of a merged commit, copy it to the server and install it. `update` also installs `uv`, and refuses while a scan runs:
+
+   ```sh
+   git archive --format=tar.gz --output=curator.tgz HEAD curator inference
+   ./update curator.tgz
+   ```
+
+3. Start the scan by its profile's name, and follow it in the journal or on the dashboard:
+
+   ```sh
+   systemctl start --no-block curator-scan@grpc-grpc-go
+   journalctl --follow --unit curator-scan@grpc-grpc-go
+   ```
+
+A scan starts with the server's disk at 78% or less and 3 GB of memory available. When it has to stop, for instance because GitHub asks it to wait or the room is missing, systemd starts it again after 15 minutes and it goes on from its store. A bug in the curator stops it for good. After a reboot, start it again by hand. A finished scan starts `curator-archive@` for the same repository, which keeps the clone. Delete the clone by running `curator archive <profile> --delete-clone` once the result has been looked at.
+
+The Go test image is built on the server by the `curator` user, because the image's identity changes with every build and `policy.yaml` names the one on the server.
 
 If the whole server runs short of memory, the kernel picks the curator first. A full curator disk puts the server at about 81%, under the 85% that alerts.
 

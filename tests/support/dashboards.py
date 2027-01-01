@@ -30,6 +30,12 @@ def boards(folder: Path = DASHBOARDS) -> dict[str, dict]:
     return {path.stem: json.loads(path.read_text()) for path in sorted(folder.glob("*.json"))}
 
 
+def drawn(board: dict) -> list[dict]:
+    """A dashboard's panels, those inside a collapsed row included and the rows themselves left out."""
+    within = [panel for row in board["panels"] if row["type"] == "row" for panel in row["panels"]]
+    return [panel for panel in (*board["panels"], *within) if panel["type"] != "row"]
+
+
 def with_variables(query: str, board: dict, case_key: str) -> str:
     """Fill in a list variable with its first choice, and the case picker with this case."""
     chosen = {"case": case_key}

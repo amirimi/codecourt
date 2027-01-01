@@ -61,6 +61,16 @@ start_docker() {
     systemctl --user --machine="$ACCOUNT@" enable --now curator-docker.service
 }
 
+add_scans() {
+    local number=$1 unit
+    install -d -m 700 /etc/curator
+    install -m 755 "$HERE/ready" /usr/local/bin/curator-ready
+    for unit in curator-scan@.service curator-archive@.service; do
+        sed "s/@NUMBER@/$number/" "$HERE/$unit" >"/etc/systemd/system/$unit"
+    done
+    systemctl daemon-reload
+}
+
 main() {
     if ((EUID != 0)); then
         log "run this as root"
@@ -73,6 +83,7 @@ main() {
     number=$(id --user "$ACCOUNT")
     limit_account "$number"
     start_docker "$number"
+    add_scans "$number"
     log "done. Run $HERE/check next."
 }
 

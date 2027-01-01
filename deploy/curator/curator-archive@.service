@@ -1,0 +1,19 @@
+[Unit]
+Description=Curator archive of %i
+RequiresMountsFor=/home/curator
+
+[Service]
+Type=exec
+User=curator
+Group=curator
+Slice=user-@NUMBER@.slice
+OOMScoreAdjust=500
+WorkingDirectory=/home/curator/src/curator
+Environment=TMPDIR=/home/curator/tmp
+Environment=CURATOR_FIGURES=/var/lib/codecourt-figures/curator
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/curator/src/curator/.venv/bin/python -m curator archive %i
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/home/curator /var/lib/codecourt-figures/curator
+PrivateTmp=yes

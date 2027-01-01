@@ -176,8 +176,15 @@ def test_a_run_lays_the_tests_over_the_tree_and_asks_for_each_by_its_module(tmp_
     assert (tmp_path / "tree" / "server" / "a_test.go").read_bytes() == b"package server\n"
     request = (tmp_path / "request.json").read_text()
     assert f'"directories": {{"{NODE}": ""}}' in request and '"names": {"": "example.com/m"}' in request
-    command = " ".join(runner.command(tmp_path, "name"))
-    assert "--network none" in command and "/modules:ro" in command and "--user nobody" in command
+    for action in ("compile", "run"):
+        command = " ".join(runner.command(tmp_path, "name", action))
+        assert "--network none" in command and "/modules:ro" in command and "--user nobody" in command
+
+
+def test_the_container_that_runs_tests_never_sees_the_kept_build_cache(tmp_path: Path, policy):
+    runner = DockerGoRunner(policy=policy.go_sandbox, modules=DockerModules(image="image", home=tmp_path, cache_bytes=1), trees=ServerTree(), runner="runner")
+    assert "destination=/cache" in " ".join(runner.command(tmp_path, "name", "compile"))
+    assert "/cache" not in " ".join(runner.command(tmp_path, "name", "run"))
 
 
 def test_a_full_module_cache_is_emptied_before_the_next_download(tmp_path: Path):
