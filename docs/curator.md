@@ -671,7 +671,7 @@ A pair's key is `<path>::<function>@<earlier merge commit>..<later merge commit>
 
 The search reads Python and Go, as the profile's `language` names. Python files are read with Python's `ast`, and Go files with tree-sitter's Go grammar. A Go function is named by itself and a method as `Receiver.Method`. Two versions of a Go function are the same when their tokens match with comments dropped, and a Go file with a syntax error has no functions. A Go test file ends in `_test.go`, and a file under `vendor` or `testdata` is not the project's source. A package root of `.` holds the whole repository, which suits Go's layout.
 
-`policy.yaml`'s `search` section caps one search at 4,000 GitHub requests and 1 GiB of stored responses. GitHub allows 5,000 requests an hour, so a search that GitHub asks to wait past five minutes stops and says when to rerun. The list is paged oldest first, so a rerun revalidates every stored page by its ETag and pays only for new ones.
+`policy.yaml`'s `search` section caps one search, and one run of a scan, at 20,000 GitHub requests and 4 GiB of stored responses. A rerun asks about every stored page again and counts each one, so a cap below a repository's total would never let it finish. GitHub allows 5,000 requests an hour, so a search that GitHub asks to wait past five minutes stops and says when to rerun. The list is paged oldest first, so a rerun revalidates every stored page by its ETag and downloads only new ones. On a large repository GitHub takes too long over some pages of 100 and answers them with a server error every time. After three such errors the list is read again in pages of 50, then of 25.
 
 ### The scan
 

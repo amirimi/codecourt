@@ -51,8 +51,8 @@ lineage:
   sandbox_seconds: 3600
   chain: 4
 search:
-  http_requests: 4000
-  source_bytes: 1073741824
+  http_requests: 20000
+  source_bytes: 4294967296
 scan:
   since: 2020-01-01
   links: 3

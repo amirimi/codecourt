@@ -28,6 +28,7 @@ from curator.services.snapshots import Collector, IssueReader, PullReader, stopp
 
 
 DELETED_ACCOUNT = "ghost"
+PAGE_SIZES = (100, 50, 25)
 
 
 class SourceDeferred(RuntimeError):
@@ -267,7 +268,13 @@ class GitHubPullTexts:
     meter: Meter
 
     def listed(self, path: str) -> tuple[Item, ...]:
-        found = self.rest.collection(f"{API}/repos/{self.repository}/{path}", UNCAPPED, self.meter)
+        """A list read to its end. GitHub takes too long over some pages of a large repository and answers with an error
+        of its own, each time it is asked, so the list is then read again in smaller pages."""
+        for size in PAGE_SIZES:
+            found = self.rest.collection(f"{API}/repos/{self.repository}/{path}", UNCAPPED, self.meter, size)
+            if found.refusal is None:
+                break
+            self.rest.settle(found.refusal)
         if found.status == "retry_at":
             raise SourceDeferred(found.detail, found.retry_at)
         if found.status != "ok":
