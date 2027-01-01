@@ -66,15 +66,18 @@ class Collected:
     complete: bool
     retry_at: datetime | None
     detail: str
+    refusal: RecordedResponse | None = None
 
 
 @dataclass(frozen=True)
 class Sent:
-    """One request after its retries: the answer and the validator it carried, or the time a retry is next allowed."""
+    """One request after its retries: the answer and the validator it carried, or the time a retry is next allowed.
+    `refusal` is the last answer when every attempt ended in an error of GitHub's own, so a smaller request may do."""
 
     response: HttpResponse | None
     prior: RecordedResponse | None
     retry_at: datetime | None
+    refusal: RecordedResponse | None = None
 
 
 @dataclass(frozen=True)
@@ -84,6 +87,7 @@ class Page:
     link: str | None
     retry_at: datetime | None
     detail: str
+    refusal: RecordedResponse | None = None
 
 
 def resource_of(url: str) -> Resource:
@@ -138,11 +142,11 @@ def next_link(link: str | None) -> str | None:
     return found.group(1)
 
 
-def paged_url(url: str) -> str:
+def paged_url(url: str, size: int) -> str:
     separator = "?"
     if "?" in url:
         separator = "&"
-    return f"{url}{separator}per_page={PAGE_SIZE}"
+    return f"{url}{separator}per_page={size}"
 
 
 def dated_query(base: str, qualifier: str, since: date, until: date) -> str:
@@ -208,6 +212,7 @@ class GitHubRest:
 
     def send(self, method: Literal["GET", "POST"], url: str, body: bytes | None, meter: Meter) -> Sent:
         resource = resource_of(url)
+        statuses: list[int] = []
         for _ in range(ATTEMPTS):
             blocked = self.gate(resource)
             if blocked is not None:
@@ -227,11 +232,20 @@ class GitHubRest:
             self.note_limits(resource, response)
             if response.status not in (403, 429) and response.status < 500:
                 return Sent(response=response, prior=prior, retry_at=None)
-            later = retry_time(response, self.clock())
+            statuses.append(response.status)
+            later = retry_time(response, response.recorded.fetched_at)
             if later is None:
                 return Sent(response=response, prior=prior, retry_at=None)
             self.not_before[resource] = later
-        return Sent(response=None, prior=None, retry_at=self.not_before.get(resource))
+        refusal = None
+        if min(statuses) >= 500:
+            refusal = response.recorded
+        return Sent(response=None, prior=None, retry_at=self.not_before.get(resource), refusal=refusal)
+
+    def settle(self, refusal: RecordedResponse) -> None:
+        """Keep a refusal as its request's answer, so a replay is refused where the live read was."""
+        if refusal.request_sha256 is not None:
+            self.store.record_response(refusal.model_copy(update={"request_sha256": None}))
 
     def page(self, url: str, meter: Meter) -> Page:
         """One page, following GitHub's own redirects for a renamed or moved repository within the API host."""
@@ -240,7 +254,7 @@ class GitHubRest:
             sent = self.send("GET", current, None, meter)
             response = sent.response
             if response is None:
-                return Page(status="retry_at", item=None, link=None, retry_at=sent.retry_at, detail=f"{current} may be retried at {sent.retry_at}")
+                return Page(status="retry_at", item=None, link=None, retry_at=sent.retry_at, detail=f"{current} may be retried at {sent.retry_at}", refusal=sent.refusal)
             if response.status not in REDIRECTS:
                 return self.answered(current, response, sent.prior)
             location = header(response.headers, "location")
@@ -263,14 +277,14 @@ class GitHubRest:
         found = self.page(url, meter)
         return Fetched(status=found.status, item=found.item, retry_at=found.retry_at, detail=found.detail)
 
-    def collection(self, url: str, cap: int, meter: Meter) -> Collected:
+    def collection(self, url: str, cap: int, meter: Meter, size: int = PAGE_SIZE) -> Collected:
         """Every item of a collection, paged to its end, or the first `cap` items marked partial."""
         items: list[Item] = []
-        next_url: str | None = paged_url(url)
+        next_url: str | None = paged_url(url, size)
         while next_url is not None:
             found = self.page(next_url, meter)
             if found.status != "ok" or found.item is None:
-                return Collected(status=found.status, items=tuple(items), complete=False, retry_at=found.retry_at, detail=found.detail)
+                return Collected(status=found.status, items=tuple(items), complete=False, retry_at=found.retry_at, detail=found.detail, refusal=found.refusal)
             values = found.item.value
             if not isinstance(values, list):
                 return Collected(status="unsupported", items=tuple(items), complete=False, retry_at=None, detail=f"{next_url} is not a list")

@@ -1,13 +1,14 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import httpx
 import pytest
 
-from curator.adapters.github_rest import API, COMMIT_CAP, FILE_CAP, dated_query, search_url
-from curator.adapters.http import TRANSPORT_ATTEMPTS, TRANSPORT_PAUSE_SECONDS, LiveHttp, conditional_key
+from curator.adapters.github_rest import API, COMMIT_CAP, FILE_CAP, GitHubRest, dated_query, search_url
+from curator.adapters.http import TRANSPORT_ATTEMPTS, TRANSPORT_PAUSE_SECONDS, LiveHttp, ReplayHttp, conditional_key
 from curator.adapters.store import FileStore
 from curator.domain.budget import BudgetExhausted, Meter, no_time
-from tests.sources_support import NOW, FakeHttp, reply, rest_over
+from curator.services.fetch import GitHubPullTexts, SourceDeferred
+from tests.sources_support import NOW, FakeHttp, Reply, reply, rest_over
 
 
 FILES = f"{API}/repos/psf/requests/pulls/1/files"
@@ -213,3 +214,39 @@ def test_a_connection_that_keeps_dropping_stops_after_its_last_attempt(tmp_path)
         with pytest.raises(httpx.ConnectError):
             live.get(url, {})
     assert len(pauses) == TRANSPORT_ATTEMPTS - 1
+
+
+LISTED = f"{API}/repos/grpc/grpc-go/pulls/comments?sort=created&direction=asc&since=2020-01-01T00:00:00Z"
+
+
+def large_list(size: int, last: Reply) -> dict[str, list[Reply]]:
+    following = f"{LISTED}&per_page={size}&page=2"
+    return {f"{LISTED}&per_page={size}": [reply(200, [], {"Link": f'<{following}>; rel="next"'})], following: [last] * 3}
+
+
+def texts(http, store, meter) -> GitHubPullTexts:
+    return GitHubPullTexts(rest=rest_over(http, store), repository="grpc/grpc-go", meter=meter)
+
+
+def test_a_list_github_cannot_serve_is_read_again_in_smaller_pages_and_replays_without_waiting(tmp_path, meter):
+    store = FileStore(tmp_path)
+    live = FakeHttp(store, {**large_list(100, reply(502, {})), **large_list(50, reply(200, []))})
+    waits: list[datetime] = []
+    patient = GitHubRest(http=live, store=store, token="token", clock=lambda: NOW, wait=waits.append, max_wait=timedelta(minutes=5))
+    assert GitHubPullTexts(rest=patient, repository="grpc/grpc-go", meter=meter).line_comments(date(2020, 1, 1)) == ()
+    assert waits == [NOW + timedelta(minutes=1)] * 3
+    assert live.urls()[-1] == f"{LISTED}&per_page=50&page=2"
+
+    def never(until: datetime) -> None:
+        pytest.fail(f"a replay waited until {until}")
+
+    later = GitHubRest(http=ReplayHttp(store), store=store, token="replay", clock=lambda: NOW + timedelta(days=1), wait=never, max_wait=timedelta(minutes=5))
+    assert GitHubPullTexts(rest=later, repository="grpc/grpc-go", meter=meter).line_comments(date(2020, 1, 1)) == ()
+
+
+def test_a_list_github_asks_to_wait_for_is_not_read_in_smaller_pages(tmp_path, meter):
+    store = FileStore(tmp_path)
+    http = FakeHttp(store, large_list(100, reply(429, {})))
+    with pytest.raises(SourceDeferred):
+        texts(http, store, meter).line_comments(date(2020, 1, 1))
+    assert not any("per_page=50" in url for url in http.urls())
