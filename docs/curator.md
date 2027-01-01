@@ -127,6 +127,7 @@ A command that spends or delivers writes a run manifest to the store, which `cur
 | `curator search <profile>` | Finds the profile's pairs of merged pull requests where the later one fixes or reverts the earlier, as [the correction search](#correction-search) describes, and prints each link, each pair, each mention it dropped with the reason, and the count at each stage. `--replay` answers from the store |
 | `curator search --repository <owner/name> --branch <branch> --package-root <dir> --test-root <dir> --language python --since 2019-01-01` | Searches a repository with no profile yet the same way. `--language go` reads a Go repository, to see whether a profile is worth writing. `--package-root` and `--test-root` may repeat, so a package that moved under `src/` can name both its roots |
 | `curator scan <profile>` | Settles every pull request the repository merged or closed since `policy.yaml`'s date, as [the scan](#the-scan) describes, and writes each one's outcome, each link and each piece to the store. A stopped scan resumes where it was. `--replay` answers from the store |
+| `curator archive <profile> --delete-clone` | Packs a scanned repository into [an archive](#the-archive) and checks that the archive alone gives the whole scan back. With `--delete-clone` it then deletes the clone, its test environments and the package cache |
 | `curator build <profile> <path>::<function> --tree <fixtures> --codecourt <checkout>` | Builds each behaviour change of one function that has a consequence, from the store alone, and writes the cases that pass every gate into the fixture tree. Given a pair as `curator search` prints it, the build tables only the pair's two merge commits and builds only the correction |
 | `curator build <profile> <path>::<function> --tree <fixtures> --codecourt <checkout> --live --spend <dollars>` | The same build reading GitHub, running Docker and calling the model, which may cost at most `--spend` US dollars, 3 by default |
 | `curator run <profile> --tree <fixtures> --codecourt <checkout> --spend <dollars>` | The development run: searches the profile's corrected pairs, then tables and builds them live, most direct link first, until the spend is used up |
@@ -741,6 +742,19 @@ Three more kinds of piece rest on what people wrote:
 | `rejected` | A person opened the pull request, it changes a function, it closed without merging, and an owner, member or collaborator other than the author had answered |
 
 `policy.yaml`'s `scan` section sets the first day, the links tried, the revisions searched, the tests taken from one change and the sandbox seconds of one scan. A scan that spends its seconds stops, and a rerun goes on from there because every test run is in the store.
+
+### The archive
+
+`curator archive` turns a finished scan into a store of its own under `archive/<owner>-<name>/`, so the clone can go. It works in four steps:
+
+1. It reads from the clone every file changed by each commit a piece rests on, on both sides of the change. An unproven fix and the earlier changes it was linked to are read too, so they can be tried elsewhere later.
+2. It replays the scan over the whole store and copies each answer the replay reads: GitHub's pages, git's answers, file contents and test results. `changes.jsonl` lists the files with their hashes.
+3. It rebuilds the scan and every listed file from the archive alone, with no clone, network or Docker. Both must match.
+4. It writes `scanned.json`. `curator scan` refuses a repository that has one, and `--replay` still answers.
+
+An archive that fails step 3 is packed once more. If it fails again, the command names what is missing and keeps the clone. Nothing replaces an earlier archive until the new one passes.
+
+`--delete-clone` then deletes the repository's clone, the test environments its scan used and the package cache. Every repository shares that cache, so the flag is meant for a machine that holds one repository at a time.
 
 ## 9. Planning the journey
 

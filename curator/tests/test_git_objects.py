@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from curator.adapters.git_objects import LiveGit, RecordingGit, ReplayGit, fetch
+from curator.adapters.git_objects import GitFailed, LiveGit, RecordingGit, ReplayGit, fetch
 from curator.adapters.http import TRANSPORT_ATTEMPTS
 from curator.adapters.store import FileStore
 
@@ -132,3 +132,32 @@ def test_blame_names_the_commit_that_last_wrote_each_line_and_looks_past_a_chang
     recording = RecordingGit(live=LiveGit(work / ".git"), store=store, repository="example/pkg")
     assert recording.blame(spaced, "mod.py") == (first, second)
     assert ReplayGit(store, "example/pkg").blame(spaced, "mod.py") == (first, second)
+
+
+def one_commit(root: Path, files: dict[str, str]) -> tuple[Path, str]:
+    work = root / "work"
+    work.mkdir()
+    for name, text in files.items():
+        (work / name).parent.mkdir(parents=True, exist_ok=True)
+        (work / name).write_text(text)
+    identity = ("-c", "user.name=ada", "-c", "user.email=ada@example.org")
+    for arguments in (("init", "--quiet"), ("add", "."), (*identity, "commit", "--quiet", "-m", "one")):
+        subprocess.run(["git", "-C", str(work), *arguments], check=True)
+    sha = subprocess.run(["git", "-C", str(work), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+    return work, sha
+
+
+def test_a_listed_file_whose_bytes_cannot_be_read_is_a_failure_and_is_never_recorded_as_absent(tmp_path):
+    work, sha = one_commit(tmp_path, {"mod.py": "one\n"})
+    blob = subprocess.run(["git", "-C", str(work), "rev-parse", f"{sha}:mod.py"], check=True, capture_output=True, text=True).stdout.strip()
+    (work / ".git" / "objects" / blob[:2] / blob[2:]).unlink()
+    store = FileStore(tmp_path / "store")
+    with pytest.raises(GitFailed):
+        RecordingGit(live=LiveGit(work), store=store, repository="ada/mod").blob(sha, "mod.py")
+    assert store.git_answer("ada/mod", "blob", (sha, "mod.py")) is None
+
+
+def test_a_folder_and_a_path_the_commit_lacks_read_as_absent(tmp_path):
+    work, sha = one_commit(tmp_path, {"pkg/mod.py": "one\n"})
+    assert LiveGit(work).blob(sha, "pkg") is None
+    assert LiveGit(work).blob(sha, "gone.py") is None

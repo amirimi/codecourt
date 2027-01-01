@@ -70,6 +70,16 @@ def scan_folder(store: FileStore, profile: Profile) -> Path:
     return store.root / "scans" / profile.source.key
 
 
+def archive_folder(store: FileStore, profile: Profile) -> Path:
+    return store.root / "archive" / profile.source.key
+
+
+def refuse_scanned(store: FileStore, profile: Profile) -> None:
+    folder = archive_folder(store, profile)
+    if (folder / "scanned.json").is_file():
+        raise CommandStopped(f"{profile.repository} is already scanned and archived at {folder}. --replay rebuilds its results from the store.")
+
+
 def write_lines(path: Path, records: Iterable[Frozen]) -> None:
     write_atomically(path, "".join(f"{record.model_dump_json()}\n" for record in records).encode())
 
@@ -119,6 +129,7 @@ def run_scan(arguments: argparse.Namespace) -> int:
             http: Http = ReplayHttp(store)
             token = "replay"
         else:
+            refuse_scanned(store, profile)
             git = fetched_git(store, profile.source)
             http = LiveHttp(store=store, client=client, clock=utc_now, pause=time.sleep)
             token = github_token()
