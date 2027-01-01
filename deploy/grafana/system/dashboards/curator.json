@@ -17,6 +17,26 @@
   "templating": {
     "list": []
   },
+  "annotations": {
+    "list": [
+      {
+        "name": "Deploys",
+        "enable": true,
+        "hide": false,
+        "iconColor": "blue",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "expr": "container_started_timestamp_seconds{name=\"codecourt-app-1\"} * 1000",
+        "useValueForTime": true,
+        "step": "60s",
+        "titleFormat": "CodeCourt started",
+        "textFormat": "{{image}}",
+        "tagKeys": ""
+      }
+    ]
+  },
   "links": [
     {
       "type": "dashboards",
@@ -47,9 +67,6 @@
       "url": ""
     }
   ],
-  "annotations": {
-    "list": []
-  },
   "panels": [
     {
       "id": 1,
@@ -313,21 +330,8 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "(time() - max(node_textfile_mtime_seconds{file=~\".*curator.prom\"})) and on() (count(curator_step{step=\"5 Prove\"} == 1) > 0)",
-          "legendFormat": "",
-          "range": false,
-          "instant": true,
-          "format": "time_series"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "editorMode": "code",
-          "expr": "(time() - max(node_textfile_mtime_seconds{file=~\".*curator.prom\"})) unless on() (count(curator_step{step=\"5 Prove\"} == 1) > 0)",
-          "legendFormat": "",
+          "expr": "(label_replace(time() - max(node_textfile_mtime_seconds{file=~\".*curator.prom\"}), \"scan\", \"proving\", \"\", \"\") and on() (count(curator_step{step=\"5 Prove\"} == 1) > 0)) or on() label_replace(time() - max(node_textfile_mtime_seconds{file=~\".*curator.prom\"}), \"scan\", \"idle\", \"\", \"\")",
+          "legendFormat": "{{scan}}",
           "range": false,
           "instant": true,
           "format": "time_series"
@@ -352,8 +356,8 @@
         "overrides": [
           {
             "matcher": {
-              "id": "byFrameRefID",
-              "options": "A"
+              "id": "byName",
+              "options": "proving"
             },
             "properties": [
               {

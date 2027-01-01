@@ -324,7 +324,7 @@ def test_publishing_replaces_what_an_earlier_release_left(tmp_path):
 
 def test_the_system_dashboards_come_and_go_with_the_figures_they_read(tmp_path):
     publish(DASHBOARDS.parent, tmp_path, with_system=True)
-    assert {path.stem for path in (tmp_path / "dashboards").iterdir()} == {*boards(), "server", "containers", "requests", "database"}
+    assert {path.stem for path in (tmp_path / "dashboards").iterdir()} == {*boards(), "server", "containers", "requests", "database", "curator"}
     assert {path.name for path in (tmp_path / "provisioning" / "datasources").iterdir()} == {"codecourt.yaml", "prometheus.yaml"}
     publish(DASHBOARDS.parent, tmp_path, with_system=False)
     assert {path.stem for path in (tmp_path / "dashboards").iterdir()} == set(boards())
