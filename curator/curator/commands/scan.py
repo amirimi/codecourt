@@ -139,6 +139,7 @@ def live_scan(store: FileStore, policy: Policy, profile: Profile, run_id: str) -
     """The scan read live, with each step recorded as it starts and ends."""
     log = step_log(store, profile, run_id)
     log.record("done", ("admit",))
+    log.record("waiting", ("archive", "check", "delete"))
     with log.step("clone", STOPPED):
         git = fetched_git(store, profile.source)
 

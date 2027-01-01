@@ -1,6 +1,4 @@
-import sys
-
-from curator.cli import main
+from curator.cli import entry
 
 
-sys.exit(main(sys.argv[1:]))
+entry()
