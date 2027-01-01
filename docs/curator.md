@@ -128,6 +128,7 @@ A command that spends or delivers writes a run manifest to the store, which `cur
 | `curator search --repository <owner/name> --branch <branch> --package-root <dir> --test-root <dir> --language python --since 2019-01-01` | Searches a repository with no profile yet the same way. `--language go` reads a Go repository, to see whether a profile is worth writing. `--package-root` and `--test-root` may repeat, so a package that moved under `src/` can name both its roots |
 | `curator scan <profile>` | Settles every pull request the repository merged or closed since `policy.yaml`'s date, as [the scan](#the-scan) describes, and writes each one's outcome, each link and each piece to the store. A stopped scan resumes where it was. `--replay` answers from the store |
 | `curator archive <profile> --delete-clone` | Packs a scanned repository into [an archive](#the-archive) and checks that the archive alone gives the whole scan back. With `--delete-clone` it then deletes the clone, its test environments and the package cache |
+| `curator screen <profile> --show <piece>` | Drops the pieces of an archived repository that teach nothing, by the rules [the screen](#the-screen) lists, and writes each one's reason. With `--show` it prints that piece's page and changes nothing |
 | `curator figures` | Counts the store's results into [the figures](#the-figures) behind the Curator dashboard and prints the file's path. `curator scan` and `curator archive` do the same at every step |
 | `curator build <profile> <path>::<function> --tree <fixtures> --codecourt <checkout>` | Builds each behaviour change of one function that has a consequence, from the store alone, and writes the cases that pass every gate into the fixture tree. Given a pair as `curator search` prints it, the build tables only the pair's two merge commits and builds only the correction |
 | `curator build <profile> <path>::<function> --tree <fixtures> --codecourt <checkout> --live --spend <dollars>` | The same build reading GitHub, running Docker and calling the model, which may cost at most `--spend` US dollars, 3 by default |
@@ -756,6 +757,20 @@ Three more kinds of piece rest on what people wrote:
 An archive that fails step 3 is packed once more. If it fails again, the command names what is missing and keeps the clone. Nothing replaces an earlier archive until the new one passes.
 
 `--delete-clone` then deletes the repository's clone, the test environments its scan used and the package cache. Every repository shares that cache, so the flag is meant for a machine that holds one repository at a time.
+
+### The screen
+
+`curator screen` goes through an archived repository's pieces in order and drops each one that cannot teach anything. It reads the archive alone, with no clone, network or model. The first rule a piece fails drops it:
+
+| Reason | Dropped when |
+| --- | --- |
+| `same_code` | A change the reader would be asked about leaves the parsed code as it was, once comments, docstrings and type hints are removed |
+| `no_reason_given` | A rejected pull request where no maintainer wrote a comment of at least 12 words of their own |
+| `duplicate` | Another rejected pull request names the same issue, and maintainers wrote more on that one |
+
+`screen.jsonl`, beside the scan's results, holds one line for each piece with its reason, or none while it waits for the Worth judge. A dropped piece stays in the archive.
+
+`--show <piece>` prints a piece as the page the judge and the owner read. The page holds what the authors wrote, the code and test changes, what people wrote, and how the two changes are connected. People appear as `author`, `maintainer` or `reader`, without their names. Long parts are cut at a line, and the page says how many lines were left out.
 
 ### The figures
 

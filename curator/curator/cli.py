@@ -24,6 +24,7 @@ from curator.commands.lineage import run_lineage, run_table
 from curator.commands.reference import run_record_reference
 from curator.commands.replay import run_replay
 from curator.commands.scan import run_scan
+from curator.commands.screen import run_screen
 from curator.commands.search import run_search
 from curator.commands.status import run_status
 from curator.commands.wiring import HOME_VARIABLE, CommandStopped
@@ -78,6 +79,9 @@ def parser() -> argparse.ArgumentParser:
     archiving = actions.add_parser("archive", help="Pack a scanned repository into an archive and check that the archive alone gives the whole scan back.")
     archiving.add_argument("profile")
     archiving.add_argument("--delete-clone", action="store_true", help="Then delete its clone, its test environments and the shared package cache.")
+    screening = actions.add_parser("screen", help="Drop the pieces of an archived repository that teach nothing, by the rules that need no model.")
+    screening.add_argument("profile")
+    screening.add_argument("--show", default=None, metavar="PIECE", help="Print this piece's page and change nothing.")
     actions.add_parser("figures", help="Count the store's results into the file the Curator dashboard is drawn from.")
     delivering = actions.add_parser("deliver", help="Open one pull request with the built challenges not yet delivered, for the owner to merge, edit or close.")
     delivering.add_argument("--tree", type=Path, required=True, help="The fixture directory builds wrote the cases into.")
@@ -130,6 +134,8 @@ def main(argv: list[str]) -> int:
                 return run_scan(arguments)
             case "archive":
                 return run_archive(arguments)
+            case "screen":
+                return run_screen(arguments)
             case "figures":
                 return run_figures(arguments)
             case "deliver":

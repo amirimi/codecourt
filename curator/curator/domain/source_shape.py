@@ -64,6 +64,10 @@ class SourceReader(Protocol):
     def function_trees(self, source: str) -> dict[str, str]:
         """Each function and method by name, in a form that a change to a comment or the layout leaves as it was."""
 
+    def code(self, source: str) -> str | None:
+        """All a source does, in a form that a change to a comment, a docstring, a type hint or the layout leaves as it
+        was. None when it does not parse."""
+
     def parses(self, source: str) -> bool: ...
 
     def units(self, source: str) -> tuple[Unit, ...]:

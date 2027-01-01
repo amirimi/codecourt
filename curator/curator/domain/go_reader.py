@@ -34,6 +34,12 @@ class GoReader:
             return {}
         return {name: " ".join(tokens(node)) for name, node in functions(root).items()}
 
+    def code(self, source: str) -> str | None:
+        root = parse(source)
+        if root is None:
+            return None
+        return " ".join(tokens(root))
+
     def parses(self, source: str) -> bool:
         return parse(source) is not None
 
