@@ -154,14 +154,17 @@ def spoken(piece: SpokenPiece, evidence: Evidence) -> list[str]:
             assert_never(piece.piece)
 
 
-def page(piece: StockedPiece, evidence: Evidence) -> str:
+def sections(piece: StockedPiece, evidence: Evidence) -> list[str]:
     match piece:
         case Piece() | StatedFix():
-            parts = corrected(piece, evidence)
+            return corrected(piece, evidence)
         case ReviewedPiece():
-            parts = reviewed(piece, evidence)
+            return reviewed(piece, evidence)
         case SpokenPiece():
-            parts = spoken(piece, evidence)
+            return spoken(piece, evidence)
         case _:
             assert_never(piece)
-    return "\n\n".join(parts) + "\n"
+
+
+def page(piece: StockedPiece, evidence: Evidence) -> str:
+    return "\n\n".join(sections(piece, evidence)) + "\n"

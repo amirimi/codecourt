@@ -1,20 +1,20 @@
-"""`curator label`, `curator measure` and `curator judge`: the owner labels a share of the gold set, the Worth judge is
-measured against it, and a judge that meets its bar decides the pieces the screen left."""
+"""`curator measure` and `curator judge`: the Worth judge is measured against the gold set, and a judge that meets its bar
+decides the pieces the screen left."""
 
 from __future__ import annotations
 
 import argparse
 from collections import Counter
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
-from curator.adapters.store import FileStore, WriterLock, append_line, read_lines, write_atomically
+from curator.adapters.store import FileStore, WriterLock, read_lines, write_atomically
 from curator.commands.scan import archive_folder, scan_folder, write_lines
 from curator.commands.screen import evidence_of, shown
 from curator.commands.wiring import CommandStopped, home, live_model, policy_and_profile, recorded_model
-from curator.domain.gold import GoldPiece, Label, Measured, OwnerLabel, awaiting, measured
+from curator.domain.gold import GoldPiece, Measured, OwnerLabel, label_from, measured
 from curator.domain.policy import Policy
 from curator.domain.screening import Screened
 from curator.domain.worth import MODEL_DROPS, Judged
@@ -23,8 +23,6 @@ from curator.services.worth import WorthJudge, page_source, worth_examples, wort
 
 RUN = "worth"
 AT_ONCE = 3
-KEYS: dict[str, Label] = {"t": "take", "l": "leave"}
-QUIT = "q"
 
 
 @dataclass(frozen=True)
@@ -40,8 +38,12 @@ def judge_folder(store: FileStore) -> Path:
     return store.root / "judges" / RUN
 
 
+def labels_file(store: FileStore) -> Path:
+    return judge_folder(store) / "labels.txt"
+
+
 def owner_labels(store: FileStore) -> tuple[OwnerLabel, ...]:
-    return tuple(OwnerLabel.model_validate_json(line) for line in read_lines(judge_folder(store) / "labels.jsonl"))
+    return tuple(label_from(line) for line in read_lines(labels_file(store)))
 
 
 def gold_pages(store: FileStore, policy: Policy, gold: tuple[GoldPiece, ...]) -> Iterable[Asked]:
@@ -73,32 +75,6 @@ def judged_all(judge: WorthJudge, asked: tuple[Asked, ...]) -> tuple[Judged | No
             return tuple(pool.map(one, asked))
     except ModelLimited as limited:
         raise CommandStopped(f"{limited}. Run the same command again then, and it goes on from here.") from limited
-
-
-def answer_from(ask: Callable[[str], str]) -> Label | None:
-    """The owner's answer, asked for until it is one the command knows, or None to stop."""
-    while True:
-        given = ask("take, leave or quit (t/l/q): ").strip().lower()[:1]
-        if given == QUIT:
-            return None
-        if given in KEYS:
-            return KEYS[given]
-
-
-def run_label(arguments: argparse.Namespace) -> int:
-    store = FileStore(arguments.store or home())
-    policy, _ = policy_and_profile(worth_gold()[0].profile)
-    waiting = awaiting(worth_gold(), owner_labels(store))
-    pages = {(item.profile, item.piece): item.page for item in gold_pages(store, policy, waiting)}
-    for number, piece in enumerate(waiting, start=1):
-        print(f"\n{'=' * 80}\nPiece {number} of {len(waiting)}, from {piece.profile}\n\n{pages[(piece.profile, piece.piece)]}\n")
-        answer = answer_from(input)
-        if answer is None:
-            break
-        append_line(judge_folder(store) / "labels.jsonl", OwnerLabel(profile=piece.profile, piece=piece.piece, answer=answer).model_dump_json())
-    left = len(awaiting(worth_gold(), owner_labels(store)))
-    print(f"{left} pieces left to label")
-    return 0
 
 
 def measured_lines(found: Measured, passed: bool) -> list[str]:

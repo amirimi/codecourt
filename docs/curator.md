@@ -129,7 +129,7 @@ A command that spends or delivers writes a run manifest to the store, which `cur
 | `curator scan <profile>` | Settles every pull request the repository merged or closed since `policy.yaml`'s date, as [the scan](#the-scan) describes, and writes each one's outcome, each link and each piece to the store. A stopped scan resumes where it was. `--replay` answers from the store |
 | `curator archive <profile> --delete-clone` | Packs a scanned repository into [an archive](#the-archive) and checks that the archive alone gives the whole scan back. With `--delete-clone` it then deletes the clone, its test environments and the package cache |
 | `curator screen <profile> --show <piece>` | Drops the pieces of an archived repository that teach nothing, by the rules [the screen](#the-screen) lists, and writes each one's reason. With `--show` it prints that piece's page and changes nothing |
-| `curator label` | Shows the owner each piece of [the Worth judge](#the-worth-judge)'s gold set they have not labelled and records `take` or `leave`. Stopping and starting again goes on from the next one |
+| `curator label` | Serves a page on this machine, at `127.0.0.1:8765`, where the owner labels their share of [the Worth judge](#the-worth-judge)'s gold set. It runs until it is stopped |
 | `curator measure` | Asks the Worth judge about every gold piece and checks its answers against the bar in `policy.yaml` |
 | `curator judge <profile>` | Asks the Worth judge about each piece the screen left and writes its answers. It refuses a judge that has not met its bar |
 | `curator figures` | Counts the store's results into [the figures](#the-figures) behind the Curator dashboard and prints the file's path. `curator scan` and `curator archive` do the same at every step |
@@ -787,7 +787,7 @@ The judge replies in a fixed order, so it finds its evidence before it answers: 
 | `not_worth_it` | The judge answered `leave` |
 | `unsure` | The judge answered `unsure`, or answered `take` without the call, the deciding fact or the lesson |
 
-The judge decides nothing until it is measured. `judges/worth-gold.yaml` holds pieces labelled before the judge read them, and none of them is an example. The owner labels a share of them with `curator label`, which never shows the label already there, and the owner's answer counts. `curator measure` then asks the judge about each piece once. The judge qualifies when it keeps and drops at least the shares `policy.yaml` sets and the owner's share is labelled. Changing the prompt, an example, the model or how a page is laid out changes the judge's version, and a new version has to be measured again.
+The judge decides nothing until it is measured. `judges/worth-gold.yaml` holds pieces labelled before the judge read them, and none of them is an example. The owner labels a share of them on the page `curator label` serves, which never receives the label already there, and the owner's answer counts. Each answer is saved as it is given to `judges/worth/labels.txt` in the store, one line for a piece with its repository, key, answer and comment, separated by tabs. A piece the owner cannot tell is left out of the measurement. `curator measure` then asks the judge about each piece once. The judge qualifies when it keeps and drops at least the shares `policy.yaml` sets and the owner's share is labelled. Changing the prompt, an example, the model or how a page is laid out changes the judge's version, and a new version has to be measured again.
 
 ### The figures
 
