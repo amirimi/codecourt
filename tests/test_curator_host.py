@@ -67,3 +67,8 @@ def test_a_scan_waits_for_room_and_goes_on_after_a_stop_but_not_after_a_bug(fold
     unit = (folder / "curator-scan@.service").read_text()
     assert "ExecStartPre=/usr/local/bin/curator-ready" in unit
     assert "Restart=on-failure" in unit and "RestartPreventExitStatus=1" in unit
+
+
+def test_an_archive_starts_only_where_a_scan_wrote_its_results(folder):
+    unit = (folder / "curator-archive@.service").read_text()
+    assert "ConditionPathExists=/home/curator/.local/share/codecourt-curator/scans/%i/pulls.jsonl" in unit

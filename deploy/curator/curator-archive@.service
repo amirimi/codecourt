@@ -1,6 +1,7 @@
 [Unit]
 Description=Curator archive of %i
 RequiresMountsFor=/home/curator
+ConditionPathExists=/home/curator/.local/share/codecourt-curator/scans/%i/pulls.jsonl
 
 [Service]
 Type=exec
