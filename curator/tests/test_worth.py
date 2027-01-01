@@ -6,7 +6,7 @@ import pytest
 
 from curator.adapters.store import FileStore, write_atomically
 from curator.commands.wiring import CommandStopped, policy_and_profile
-from curator.commands.worth import answer_from, judge_folder, refuse_unqualified
+from curator.commands.worth import judge_folder, refuse_unqualified
 from curator.domain.contracts import Usage
 from curator.domain.gold import GoldPiece, OwnerLabel, awaiting, measured
 from curator.domain.worth import WorthReply, quotes_found, worth_drop
@@ -83,7 +83,7 @@ GOLD = (
     GoldPiece(profile="p", piece="3", answer="leave", owner=False, final=False),
     GoldPiece(profile="p", piece="4", answer="leave", owner=False, final=True),
 )
-OWNED = (OwnerLabel(profile="p", piece="1", answer="take"),)
+OWNED = (OwnerLabel(profile="p", piece="1", answer="take", comment=""),)
 
 
 def taken(*pieces: str) -> dict[tuple[str, str], bool]:
@@ -104,7 +104,7 @@ def test_mistakes_in_the_final_half_are_counted_and_not_named():
 
 
 def test_the_owner_s_answer_counts_over_the_one_in_the_file():
-    found = measured("v", GOLD, (OwnerLabel(profile="p", piece="1", answer="leave"),), taken("2"))
+    found = measured("v", GOLD, (OwnerLabel(profile="p", piece="1", answer="leave", comment=""),), taken("2"))
     assert (found.good, found.kept, found.bad, found.dropped) == (1, 1, 3, 3)
 
 
@@ -123,10 +123,10 @@ def test_the_gold_set_holds_no_example_and_gives_the_owner_both_answers():
         assert {piece.answer for piece in share} == {"take", "leave"}
 
 
-def test_the_owner_is_asked_until_the_answer_is_known():
-    given = iter(["", "maybe", "Leave"])
-    assert answer_from(lambda _: next(given)) == "leave"
-    assert answer_from(lambda _: "q") is None
+def test_an_unsure_piece_is_left_out_and_a_bare_comment_is_not_an_answer():
+    unsure = measured("v", GOLD, (OwnerLabel(profile="p", piece="1", answer="unsure", comment=""),), taken("2"))
+    assert (unsure.good, unsure.kept, unsure.unlabelled) == (1, 1, 0)
+    assert awaiting(GOLD, (OwnerLabel(profile="p", piece="1", answer="open", comment="Later."),)) == (GOLD[0],)
 
 
 def test_only_the_measured_version_may_judge(tmp_path):

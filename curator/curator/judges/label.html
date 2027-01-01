@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Label pieces</title>
+<link rel="icon" href="data:,">
+<style>
+:root { --ink: #1f2328; --soft: #59636e; --line: #d1d9e0; --blue: #0969da; --add: #dafbe1; --cut: #ffebe9; --green: #1a7f37; --red: #cf222e; --amber: #9a6700; }
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: #fff; font: 15px/1.55 system-ui, sans-serif; }
+button, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+header { position: sticky; top: 0; z-index: 1; display: flex; gap: 16px; align-items: center; padding: 10px 24px; background: #fff; border-bottom: 1px solid var(--line); }
+#dots { display: flex; flex-wrap: wrap; gap: 4px; }
+#dots button { width: 28px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-size: 12px; }
+#dots button[data-answer=take] { background: var(--green); border-color: var(--green); color: #fff; }
+#dots button[data-answer=leave] { background: var(--red); border-color: var(--red); color: #fff; }
+#dots button[data-answer=unsure] { background: var(--amber); border-color: var(--amber); color: #fff; }
+#dots button[aria-current=true] { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--blue); }
+#count { margin-left: auto; color: var(--soft); white-space: nowrap; }
+main { max-width: 1000px; margin: 0 auto; padding: 20px 24px 260px; }
+h1 { margin: 0 0 4px; font-size: 20px; outline: none; }
+#from { margin: 0 0 16px; color: var(--soft); }
+details { margin: 0 0 12px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+summary { padding: 10px 14px; font-weight: 600; cursor: pointer; }
+.text { padding: 0 14px 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.comment { margin: 0 14px 12px; padding-left: 12px; border-left: 3px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; }
+.comment b { display: block; color: var(--soft); font-size: 13px; }
+.comment.maintainer { border-color: var(--blue); }
+.code { margin: 0; padding: 0 0 8px; overflow-x: auto; font: 12.5px/1.5 ui-monospace, monospace; }
+.code div { width: max-content; min-width: 100%; padding: 0 14px; white-space: pre; }
+.code .add { background: var(--add); } .code .cut { background: var(--cut); }
+.code .file { padding-top: 8px; font-weight: 600; } .code .spot { color: var(--soft); }
+footer { position: fixed; inset: auto 0 0; background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -4px 12px rgb(31 35 40 / .06); }
+footer > div { max-width: 1000px; margin: 0 auto; padding: 12px 24px; }
+#ask { margin: 0 0 8px; font-weight: 600; }
+#ask span { display: block; color: var(--soft); font-weight: 400; font-size: 13.5px; }
+#row { display: flex; flex-wrap: wrap; gap: 8px; }
+#row button { padding: 7px 16px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-weight: 600; }
+#row button[aria-pressed=true][data-answer=take] { background: var(--green); border-color: var(--green); color: #fff; }
+#row button[aria-pressed=true][data-answer=leave] { background: var(--red); border-color: var(--red); color: #fff; }
+#row button[aria-pressed=true][data-answer=unsure] { background: var(--amber); border-color: var(--amber); color: #fff; }
+#back { margin-left: auto; }
+textarea { width: 100%; height: 42px; margin-top: 8px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; resize: vertical; }
+#saved { min-height: 20px; color: var(--soft); font-size: 13px; overflow-wrap: anywhere; }
+#saved.failed { color: var(--red); font-weight: 600; }
+@media (max-width: 640px) { header, main, footer > div { padding-left: 14px; padding-right: 14px; } #back { margin-left: 0; } main { padding-bottom: 330px; } }
+</style>
+</head>
+<body>
+<header><nav id="dots" aria-label="Pieces"></nav><span id="count"></span></header>
+<main><h1 id="name" tabindex="-1">Loading</h1><p id="from"></p><div id="parts"></div></main>
+<footer><div>
+<p id="ask">Would this teach an engineer who has never used this project?
+<span>Take it when two choices were defensible, one fact settles it, and the lesson holds in other codebases.</span></p>
+<div id="row">
+<button data-answer="take">Take</button><button data-answer="leave">Leave</button><button data-answer="unsure">Can't tell</button>
+<button id="back">Previous</button><button id="next">Next</button>
+</div>
+<textarea id="comment" aria-label="Comment, optional" placeholder="Comment (optional)"></textarea>
+<div id="saved" role="status"></div>
+</div></footer>
+<script>
+const at = id => document.getElementById(id)
+const named = piece => `${piece.profile} ${piece.piece}`
+const answers = [...document.querySelectorAll('#row [data-answer]')]
+let pieces = [], labels = new Map(), file = '', now = 0, typing = null, saving = Promise.resolve()
+
+const make = (tag, kind, text) => { const made = document.createElement(tag); made.className = kind; made.textContent = text; return made }
+const held = () => labels.get(named(pieces[now])) ?? { answer: 'open', comment: '' }
+
+function code(body) {
+  const box = make('div', 'code', '')
+  for (const line of body.split('\n')) {
+    let kind = ''
+    if (line.startsWith('+++ ')) kind = 'file'
+    else if (line.startsWith('@@')) kind = 'spot'
+    else if (line.startsWith('+')) kind = 'add'
+    else if (line.startsWith('-')) kind = 'cut'
+    box.append(make('div', kind, line || ' '))
+  }
+  return box
+}
+
+function talk(body) {
+  const box = document.createDocumentFragment()
+  for (const said of body.split(/\n\n(?=\[(?:author|maintainer|reader)\] )/)) {
+    const found = said.match(/^\[(author|maintainer|reader)\] ([\s\S]*)$/)
+    if (!found) { box.append(make('div', 'text', said)); continue }
+    const one = make('div', `comment ${found[1]}`, '')
+    one.append(make('b', '', found[1]), found[2])
+    box.append(one)
+  }
+  return box
+}
+
+function part({ title, body }) {
+  const box = document.createElement('details')
+  box.open = !/its tests$|other files/.test(title)
+  box.append(make('summary', '', title))
+  if (body.startsWith('+++ ')) box.append(code(body))
+  else if (/^\[(author|maintainer|reader)\] /.test(body)) box.append(talk(body))
+  else box.append(make('div', 'text', body))
+  return box
+}
+
+function marks() {
+  const label = held()
+  answers.forEach(button => button.setAttribute('aria-pressed', button.dataset.answer === label.answer))
+  ;[...at('dots').children].forEach((dot, index) => {
+    const answer = labels.get(named(pieces[index]))?.answer ?? 'open'
+    dot.dataset.answer = answer
+    dot.setAttribute('aria-current', index === now)
+    dot.setAttribute('aria-label', `Piece ${index + 1}, ${answer}`)
+  })
+  const done = pieces.filter(piece => (labels.get(named(piece))?.answer ?? 'open') !== 'open').length
+  at('count').textContent = `${done} of ${pieces.length} answered`
+}
+
+function show(index) {
+  keep()
+  now = index
+  const piece = pieces[now]
+  at('name').textContent = `Piece ${now + 1} of ${pieces.length}`
+  at('from').textContent = piece.profile
+  at('parts').replaceChildren(...piece.sections.map(part))
+  at('comment').value = held().comment
+  at('back').disabled = now === 0
+  at('next').disabled = now === pieces.length - 1
+  at('saved').textContent = ''
+  marks()
+  scrollTo(0, 0)
+  at('name').focus({ preventScroll: true })
+}
+
+function save(answer) {
+  clearTimeout(typing)
+  typing = null
+  const piece = pieces[now]
+  const label = { profile: piece.profile, piece: piece.piece, answer, comment: at('comment').value }
+  labels.set(named(piece), label)
+  marks()
+  saving = saving.then(async () => {
+    try {
+      const reply = await fetch('/label', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(label), keepalive: true })
+      if (!reply.ok) throw new Error()
+      at('saved').className = ''
+      at('saved').textContent = `Saved to ${file}`
+    } catch {
+      at('saved').className = 'failed'
+      at('saved').textContent = `Piece ${pieces.indexOf(piece) + 1} was not saved. Start the page's command again, then give its answer once more.`
+    }
+  })
+}
+
+function keep() { if (typing !== null) save(held().answer) }
+
+answers.forEach(button => button.addEventListener('click', () => save(button.dataset.answer)))
+at('comment').addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(() => save(held().answer), 600) })
+at('back').addEventListener('click', () => show(now - 1))
+at('next').addEventListener('click', () => show(now + 1))
+addEventListener('pagehide', keep)
+
+fetch('/state').then(reply => reply.json()).then(state => {
+  pieces = state.pieces
+  file = state.file
+  state.labels.forEach(label => labels.set(named(label), label))
+  pieces.forEach((_, index) => { const dot = make('button', '', index + 1); dot.addEventListener('click', () => show(index)); at('dots').append(dot) })
+  const first = pieces.findIndex(piece => (labels.get(named(piece))?.answer ?? 'open') === 'open')
+  show(Math.max(first, 0))
+}).catch(() => { at('name').textContent = 'The pieces could not be loaded.' })
+</script>
+</body>
+</html>

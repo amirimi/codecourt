@@ -20,6 +20,7 @@ from curator.commands.build import run_build, run_profile
 from curator.commands.deliver import run_deliver
 from curator.commands.evals import run_eval_command
 from curator.commands.figures import run_figures
+from curator.commands.label import run_label
 from curator.commands.lineage import run_lineage, run_table
 from curator.commands.reference import run_record_reference
 from curator.commands.replay import run_replay
@@ -28,7 +29,7 @@ from curator.commands.screen import run_screen
 from curator.commands.search import run_search
 from curator.commands.status import run_status
 from curator.commands.wiring import HOME_VARIABLE, CommandStopped
-from curator.commands.worth import run_judge, run_label, run_measure
+from curator.commands.worth import run_judge, run_measure
 from curator.domain.contracts import Subscription
 
 INTERRUPTED = 130
@@ -83,7 +84,7 @@ def parser() -> argparse.ArgumentParser:
     screening = actions.add_parser("screen", help="Drop the pieces of an archived repository that teach nothing, by the rules that need no model.")
     screening.add_argument("profile")
     screening.add_argument("--show", default=None, metavar="PIECE", help="Print this piece's page and change nothing.")
-    actions.add_parser("label", help="Show the owner each gold piece they have not labelled, and record take or leave.")
+    actions.add_parser("label", help="Serve a page on this machine where the owner labels their share of the gold set, and save each answer to labels.txt.")
     measuring = actions.add_parser("measure", help="Ask the Worth judge about every gold piece and check its answers against the bar in policy.yaml.")
     via_argument(measuring)
     judging = actions.add_parser("judge", help="Ask the qualified Worth judge about each piece the screen left.")
