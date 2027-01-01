@@ -3,7 +3,7 @@ about:
   sections:
     - paragraphs:
         - "CodeCourt is a free, open-source platform for practicing code review. As AI writes more of the code, engineers still answer for what they approve. CodeCourt keeps that judgment in use. Read a real change, make your call, then compare your reasoning with the project's record."
-        - "[Amir Karimi](https://github.com/amirimi) made CodeCourt in 2026 and runs it at codecourt.org. Its [source code](https://github.com/amirimi/codecourt) is public under the MIT License."
+        - "[Amir Karimi](https://amirkarimi.org) made CodeCourt in 2026 and runs it at codecourt.org. Its [source code](https://github.com/amirimi/codecourt) is public under the MIT License."
     - heading: Trying it
       paragraphs:
         - "Open [a first exercise](/cases/netrc-hostname-lookup) and make your call. A guest can read every case and prepare an answer. Submitting the answer and seeing what happened takes a free Google or GitHub sign-in. No answer is graded."

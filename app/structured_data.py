@@ -30,8 +30,8 @@ def author(origin: str) -> dict[str, object]:
         "@type": "Person",
         "@id": f"{origin}/#author",
         "name": "Amir Karimi",
-        "url": "https://github.com/amirimi",
-        "sameAs": ["https://amirkarimi.substack.com"],
+        "url": "https://amirkarimi.org",
+        "sameAs": ["https://github.com/amirimi", "https://amirkarimi.substack.com"],
     }
 
 
