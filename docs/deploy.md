@@ -31,6 +31,8 @@ Cloudflare's single rate limiting rule allows 10 requests per 10 s from one IP o
 | `/usr/local/bin/codecourt-deploy` | The only command the `deploy` key can run |
 | `/usr/local/bin/codecourt-server-report` | The minute-by-minute report on the server, run by the systemd timer of the same name |
 | `/etc/codecourt-server-report.env` | The Sentry address that report goes to |
+| `/home/curator` | The curator's own disk: its store, clones, test environments and Docker images |
+| `/var/lib/curator-disk.img` | The 26 GB file that disk lives in |
 | `/var/lib/codecourt-figures/containers.prom` | The containers' figures, which `node-exporter` reads |
 
 The source of `codecourt-deploy` is `deploy/codecourt-deploy` in this repository, and `codecourt-server-report` is in `deploy/host/`. A deploy updates neither, so install a changed one by hand. `deploy/compose.production.yaml` publishes the gateway on `127.0.0.1:3001` and adds the egress proxy and the internal networks on top of `compose.yaml`.
@@ -195,6 +197,32 @@ No container holds Docker's socket, because it would give that container root on
 The Requests dashboard counts what arrives at the gateway's port 8080, which includes static files and Umami's tracker. The gateway's own health check uses port 8083 and is not counted. Route names need Sentry's tracing, which is off.
 
 Prometheus keeps 30 days, or less once it holds 2 GB. Its figures survive a deploy in the `prometheus-data` volume.
+
+## Curator setup
+
+The curator reads other projects' repositories and runs their tests, so it gets its own user, its own disk and its own Docker on the server. Root runs `install` once, then `check`, and a scan starts only after `check` passes.
+
+1. Run `df -h /` and `free -m`. Go on with 30 GB of disk free and 3 GB of memory available.
+2. Copy `deploy/curator/` to the server and run both scripts as root. Each can run again safely:
+
+   ```sh
+   ./install
+   ./check
+   ```
+
+`install` adds `uidmap`, `slirp4netns` and `rootlesskit`, upgrades nothing and restarts no service. It creates the `curator` user, which has no password, no SSH key and no place in the `docker` group. That user's Docker runs without root and cannot see production's containers.
+
+| Limit | Value | When it is reached |
+| --- | --- | --- |
+| Memory | 2.5 GB, no swap | The kernel stops the curator's processes and nothing else |
+| Processor | One core, and the lowest share when the server is busy | The curator slows down |
+| Disk | 26 GB for clones, test environments, images and archives | The curator's writes fail, and the rest of the server keeps its space |
+
+If the whole server runs short of memory, the kernel picks the curator first. A full curator disk puts the server at about 81%, under the 85% that alerts.
+
+`check` proves each of these on the server. It starts a container that asks for 3 GB and confirms that it is stopped and that no production container restarted.
+
+To remove everything, stop the user's session with `loginctl disable-linger curator` and `systemctl stop user@$(id -u curator)`, disable `home-curator.mount`, then delete the user, the disk file, `/etc/systemd/system/home-curator.mount`, `/etc/systemd/user/curator-docker.service` and the two `curator.conf` files under `/etc/systemd/system/`.
 
 ## Index notifications
 

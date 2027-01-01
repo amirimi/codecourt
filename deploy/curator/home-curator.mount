@@ -1,0 +1,11 @@
+[Unit]
+Description=The curator's own disk, a file that cannot outgrow its size
+
+[Mount]
+What=/var/lib/curator-disk.img
+Where=/home/curator
+Type=ext4
+Options=loop,nosuid,nodev,discard
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+readonly ACCOUNT=curator
+readonly HOME_FOLDER=/home/curator
+readonly DISK_FILE=/var/lib/curator-disk.img
+readonly DISK_SIZE=26G
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+readonly HERE
+
+log() {
+    echo "curator-install: $*" >&2
+}
+
+add_packages() {
+    log "adding the packages rootless Docker needs, upgrading nothing and restarting no service"
+    NEEDRESTART_SUSPEND=1 DEBIAN_FRONTEND=noninteractive \
+        apt-get install --yes --no-install-recommends --no-upgrade uidmap slirp4netns rootlesskit
+}
+
+make_disk() {
+    if [[ ! -f "$DISK_FILE" ]]; then
+        log "making a $DISK_SIZE disk in $DISK_FILE"
+        rm -f "$DISK_FILE.new"
+        (umask 077 && truncate --size "$DISK_SIZE" "$DISK_FILE.new")
+        mkfs.ext4 -q -m 0 "$DISK_FILE.new"
+        mv "$DISK_FILE.new" "$DISK_FILE"
+    fi
+    install -d -m 700 "$HOME_FOLDER"
+    install -m 644 "$HERE/home-curator.mount" /etc/systemd/system/home-curator.mount
+    systemctl daemon-reload
+    systemctl enable --now home-curator.mount
+}
+
+make_account() {
+    if ! id "$ACCOUNT" >/dev/null 2>&1; then
+        log "adding the $ACCOUNT user, which has no password and no SSH key"
+        useradd --home-dir "$HOME_FOLDER" --no-create-home --shell /bin/bash "$ACCOUNT"
+    fi
+    passwd --lock "$ACCOUNT" >/dev/null
+    grep -q "^$ACCOUNT:" /etc/subuid
+    grep -q "^$ACCOUNT:" /etc/subgid
+    install -d -m 700 -o "$ACCOUNT" -g "$ACCOUNT" "$HOME_FOLDER" "$HOME_FOLDER/tmp"
+}
+
+limit_account() {
+    local number=$1
+    install -D -m 644 "$HERE/slice.conf" "/etc/systemd/system/user-$number.slice.d/curator.conf"
+    install -D -m 644 "$HERE/session.conf" "/etc/systemd/system/user@$number.service.d/curator.conf"
+    systemctl daemon-reload
+}
+
+start_docker() {
+    local number=$1
+    install -D -m 644 "$HERE/curator-docker.service" /etc/systemd/user/curator-docker.service
+    loginctl enable-linger "$ACCOUNT"
+    systemctl start "user@$number.service"
+    systemctl --user --machine="$ACCOUNT@" daemon-reload
+    systemctl --user --machine="$ACCOUNT@" enable --now curator-docker.service
+}
+
+main() {
+    if ((EUID != 0)); then
+        log "run this as root"
+        exit 1
+    fi
+    add_packages
+    make_disk
+    make_account
+    local number
+    number=$(id --user "$ACCOUNT")
+    limit_account "$number"
+    start_docker "$number"
+    log "done. Run $HERE/check next."
+}
+
+main "$@"
